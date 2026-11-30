@@ -1,5 +1,11 @@
 /** Petits éléments d'interface partagés (sans état). */
-import { ETATS, type Etat, METIERS, type Metier } from '@/lib/modele';
+import {
+  ETATS,
+  type Etat,
+  METIERS,
+  type Metier,
+  type Trend,
+} from '@/lib/modele';
 
 const STYLE_ETAT: Record<Etat, string> = {
   durable: 'bg-lueur/15 text-lueur ring-lueur/30',
@@ -95,6 +101,43 @@ export function AnneauScore({ score, etat }: { score: number; etat: Etat }) {
         <span className="text-4xl font-semibold tabular-nums">{score}</span>
         <span className="text-xs text-brume">/100</span>
       </div>
+    </div>
+  );
+}
+
+const SOURCE: Record<Trend['source'], string> = {
+  api: "En direct : API de l'équipe Data",
+  cache: "Cache : l'API Data n'a pas répondu, dernières données connues",
+  simule: 'Données simulées pour le prototype',
+};
+
+/** D'où viennent les chiffres affichés, avec la confiance et les sources. */
+export function SourceDonnees({ trend }: { trend: Trend }) {
+  const date = trend.maj_data
+    ? new Date(trend.maj_data).toLocaleDateString('fr-FR')
+    : null;
+  return (
+    <div className="rounded-xl bg-white/[0.04] px-4 py-3 text-sm ring-1 ring-bord">
+      <p className="flex items-center gap-2 font-medium">
+        <span
+          aria-hidden="true"
+          className={`h-2 w-2 rounded-full ${
+            trend.source === 'api'
+              ? 'bg-lueur shadow-[0_0_8px_var(--color-lueur)]'
+              : 'bg-brume'
+          }`}
+        />
+        {SOURCE[trend.source]}
+      </p>
+      {trend.source !== 'simule' && (
+        <p className="mt-1 text-brume">
+          {trend.confiance && <>Confiance {trend.confiance}. </>}
+          {trend.sources.length > 0 && (
+            <>Sources : {trend.sources.join(', ')}. </>
+          )}
+          {date && <>Collecte du {date}.</>}
+        </p>
+      )}
     </div>
   );
 }

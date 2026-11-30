@@ -9,6 +9,7 @@ import {
   AnneauScore,
   BadgeEtat,
   Pastille,
+  SourceDonnees,
   Variation,
 } from '@/app/components/ui';
 import { type Arome, proposition } from '@/lib/catalogue';
@@ -91,7 +92,7 @@ export default async function FicheTendance({
     {
       nom: 'Diffusion',
       valeur: trend.diffusion,
-      aide: 'Dans combien de pays monte-t-elle ?',
+      aide: 'Combien de sources et de médias en parlent ?',
     },
   ];
 
@@ -101,6 +102,9 @@ export default async function FicheTendance({
         <h2 id="score" className="text-lg font-medium">
           Score de durabilité
         </h2>
+        <div className="mt-3">
+          <SourceDonnees trend={trend} />
+        </div>
         <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-center">
           <div className="flex flex-col items-center gap-2">
             <AnneauScore score={trend.score} etat={e} />
@@ -253,8 +257,9 @@ export default async function FicheTendance({
           </p>
         </div>
         <p className="text-xs text-brume">
-          Courbe simulée au format Google Trends (indice 0 à 100), en attendant
-          l&apos;export de l&apos;équipe Data.
+          {trend.simule
+            ? 'Courbe simulée au format Google Trends (indice 0 à 100).'
+            : "Google Trends France, collecté par l'équipe Data (indice 0 à 100, 100 = pic)."}
         </p>
         <div className="mt-4">
           <Courbe points={courbe} />

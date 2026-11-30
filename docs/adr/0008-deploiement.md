@@ -1,6 +1,6 @@
 # 0008. Déployer le site sur Render avec une base Neon
 
-- **Statut :** proposée
+- **Statut :** acceptée
 - **Date :** 2026-11-30
 - **Décideurs :** Alexandre (tech-lead), équipes Data et Product
 

@@ -1,12 +1,32 @@
 # Détecteur de tendances — Givaudan AI Challenge 2026
 
+**En ligne : https://givaudan-g16.onrender.com** (hébergement gratuit : après 15 min sans visite, le premier chargement prend environ 1 minute).
+
 Thématique 03 : « De la tendance émergente aux opportunités de demain ».
 
 Prototype d'un outil qui repère les signaux faibles (réseaux sociaux, recherches web, actualités, brevets, données de consommation), les regroupe en tendances alimentaires et olfactives, leur donne un score et explique **pourquoi une tendance mérite d'être suivie ou non** : buzz passager ou tendance durable.
 
-> Les données du prototype sont **simulées** (`db/init/002-seed.sql`, colonne `simule`).
+## Ce qui est réel, ce qui est simulé
 
-Chaîne : page Next.js → API Next.js (`app/api/`) → PostgreSQL 17 (service `db`) et IA compatible OpenAI (Ollama en dev, Claude en démo).
+| Donnée                                                                                                                                         | Statut                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Score, sous-scores, courbe, confiance et sources de 7 tendances (yuzu, matcha, ube, sérum aux peptides, pistache, kombucha, chocolat de Dubaï) | **Réel** : API de l'équipe Data (Google Trends France, Wikipedia, Google News)                       |
+| 6 autres tendances                                                                                                                             | **Simulé** (`db/init/002-seed.sql`, colonne `simule`)                                                |
+| Catalogue d'arômes (prix, disponibilité, délais)                                                                                               | **Simulé**                                                                                           |
+| Explications et recommandations                                                                                                                | **IA** : pré-calculées par l'équipe Data (qwen2.5:7b), jamais appelées en direct en ligne (ADR 0010) |
+
+Le détail est aussi sur la page `/a-propos` du site.
+
+## Architecture
+
+```
+Navigateur → site Next.js (Render) ─┬─ PostgreSQL (Neon) : données et cache
+                                    └─ API de l'équipe Data (DATA_API_URL), délai 3 s
+```
+
+- Le serveur appelle l'API Data (`lib/data-api.ts`) ; si elle ne répond pas, il affiche la base, marquée « Cache » (ADR 0009).
+- Contrat de notre API : `openapi.yaml`. Contrat de l'API Data : son Swagger (`/docs`).
+- Hébergement : Render + Neon, 0 €, sans carte bancaire (ADR 0008).
 
 ## Démarrer (nouvel arrivant)
 
@@ -29,7 +49,9 @@ Chaîne : page Next.js → API Next.js (`app/api/`) → PostgreSQL 17 (service `
    ```bash
    npm run dev
    ```
-4. Ouvrir http://localhost:3000 : les tendances s'affichent avec leur score. Cliquer sur **Analyser avec l'IA** sur une tendance.
+4. Ouvrir http://localhost:3000 : les tendances s'affichent avec leur score.
+
+Pour lire l'API Data en local, mettre son adresse dans `.env.local` (`DATA_API_URL=…`). Vide : le site lit seulement la base.
 
 ### 3. Vérifier
 
@@ -63,11 +85,14 @@ Puis ouvrir http://localhost:8080. Ollama doit tourner sur la machine pour que l
 
 ### Parcours de démo (cas yuzu)
 
-1. **Fil du jour** (`/`) : le yuzu gagne 6 points, le Dubai Chocolate retombe.
-2. **Recherche client** : taper « boisson aux agrumes pour l'Asie », le yuzu sort en premier.
-3. **Fiche yuzu**, onglet Décision : score 82/100 et ses 3 critères, phrase de l'IA, arôme yuzu au catalogue (1 mois), alternatives sudachi, bergamote, clémentine.
-4. **Onglet Signaux** : courbe sur 5 ans et sources.
-5. **Proposer la piste** : note modifiable, Copier, Envoyer (simulé).
+Voir `docs/demo/script-de-demo.md`. En bref : recherche « boisson aux agrumes pour l'Asie » → fiche yuzu (21/100, buzz, données réelles) → l'équipe Data recommande la bergamote → contre-exemple ube (60/100, durable) → Proposer la piste.
+
+## Mise en ligne
+
+- `develop` → `main` par pull request (CI verte) ; chaque push sur `main` redéploie le site sur Render.
+- Variables dans la console Render, jamais dans le code : `DATABASE_URL` (Neon, `sslmode=require`) et `DATA_API_URL`.
+- `db/init/` n'est joué qu'en local : sur Neon, chaque nouveau fichier SQL se joue une fois dans le **SQL Editor**.
+- Vérifier : `/api/health` renvoie `"status":"ok"`, puis le parcours de démo en navigation privée.
 
 ## Commandes
 
@@ -83,9 +108,12 @@ Puis ouvrir http://localhost:8080. Ollama doit tourner sur la machine pour que l
 
 ```
 app/            pages et routes d'API Next.js (app/api/)
-lib/            accès base (db.ts), score (trends.ts), appel IA (ia.ts)
+lib/            base (db.ts), tendances (trends.ts), API Data (data-api.ts), arômes (catalogue.ts), IA (ia.ts)
 db/init/        schéma et données de test PostgreSQL
-docs/adr/       décisions d'architecture
+docs/adr/       décisions d'architecture (0008 déploiement, 0009 API Data, 0010 IA en cache)
+docs/demo/      script de démo et priorités (MoSCoW)
+docs/equipe/    qui décide quoi entre Data, Product et Tech
+docs/notes/     journal du tech-lead (pour la rétrospective)
 openapi.yaml    contrat de l'API
 AGENTS.md       consignes pour l'assistant de code
 ```

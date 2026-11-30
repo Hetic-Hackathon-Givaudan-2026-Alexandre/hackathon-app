@@ -116,3 +116,76 @@ export async function lireTendanceData(
       : null;
   return { donnees, courbe };
 }
+
+export interface AromeData {
+  arome_id: string;
+  nom: string;
+  famille: string;
+  au_catalogue: boolean;
+  prix_kg_eur: number;
+  disponibilite: 'élevée' | 'moyenne' | 'faible';
+  delai_mois: number;
+  origine_matiere: string;
+  saisonnalite: string;
+  risque_recolte: string;
+  note: string | null;
+  score_faisabilite: number | null;
+}
+
+export interface AromesData {
+  principal: AromeData | null;
+  /** Même famille aromatique, classées par faisabilité par l'équipe Data */
+  alternatives: AromeData[];
+  sousTension: boolean;
+  /** Recommandation pré-calculée par l'IA de l'équipe Data */
+  recommandation: string | null;
+}
+
+function validerArome(a: unknown): AromeData | null {
+  const d = a as Record<string, unknown> | null;
+  const textes = [
+    'arome_id',
+    'nom',
+    'famille',
+    'origine_matiere',
+    'saisonnalite',
+    'risque_recolte',
+  ];
+  if (
+    !d ||
+    textes.some((c) => typeof d[c] !== 'string') ||
+    typeof d.au_catalogue !== 'boolean' ||
+    typeof d.prix_kg_eur !== 'number' ||
+    !['élevée', 'moyenne', 'faible'].includes(d.disponibilite as string) ||
+    !Number.isInteger(d.delai_mois)
+  ) {
+    return null;
+  }
+  return {
+    ...(d as unknown as AromeData),
+    note: typeof d.note === 'string' ? d.note : null,
+    score_faisabilite: entier(d.score_faisabilite) ? d.score_faisabilite : null,
+  };
+}
+
+/** Arôme recommandé et alternatives, calculés par l'équipe Data. */
+export async function lireAromesData(id: string): Promise<AromesData | null> {
+  const idData = CORRESPONDANCE[id];
+  if (!idData) return null;
+  const d = (await appeler(`/trends/${idData}/aromes`)) as Record<
+    string,
+    unknown
+  > | null;
+  if (!d || !Array.isArray(d.alternatives)) return null;
+  const principal = d.arome_principal ? validerArome(d.arome_principal) : null;
+  if (d.arome_principal && !principal) return null;
+  return {
+    principal,
+    alternatives: d.alternatives
+      .map(validerArome)
+      .filter((a): a is AromeData => a !== null),
+    sousTension: d.matiere_sous_tension === true,
+    recommandation:
+      typeof d.ia_recommandation === 'string' ? d.ia_recommandation : null,
+  };
+}

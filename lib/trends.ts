@@ -1,57 +1,38 @@
-import trendsData from '@/data/trends.json';
+import { pool } from '@/lib/db';
+import type { Trend } from '@/lib/modele';
 
-export type Categorie = 'food' | 'fragrance' | 'beauty';
+export * from '@/lib/modele';
 
-export interface Trend {
-  id: string;
-  nom: string;
-  categorie: Categorie;
-  description: string;
-  pays: string[];
-  sources: string[];
-  /** Volume de mentions par période, de la plus ancienne à la plus récente */
-  mentions: number[];
-  /** true tant que la donnée est simulée (à annoncer pendant la démo) */
-  simule: boolean;
+const COLONNES = `id, nom, metier, categories, description, pays, emoji, notes,
+  score, score_veille, evolution, recurrence, diffusion, courbe, arome_ref, simule`;
+
+export async function getTrends(): Promise<Trend[]> {
+  const { rows } = await pool.query<Trend>(
+    `SELECT ${COLONNES} FROM trends ORDER BY score DESC`,
+  );
+  return rows;
 }
 
-export interface Score {
-  total: number;
-  croissance: number;
-  convergence: number;
-  diffusion: number;
-  verdict: 'tendance durable' | 'à surveiller' | 'buzz';
+export interface Analyse {
+  recommandation: string;
+  explication: string;
+  modele: string;
 }
 
-const trends = trendsData as Trend[];
-
-export function getTrends(): Trend[] {
-  return trends;
+/** Dernière explication enregistrée (celles de l'équipe Data ou de l'IA). */
+export async function getDerniereAnalyse(id: string): Promise<Analyse | null> {
+  const { rows } = await pool.query<Analyse>(
+    `SELECT recommandation, explication, modele FROM analyses
+     WHERE trend_id = $1 ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [id],
+  );
+  return rows[0] ?? null;
 }
 
-export function getTrend(id: string): Trend | undefined {
-  return trends.find((t) => t.id === id);
-}
-
-/**
- * Score sur 100 qui distingue un buzz d'une tendance durable.
- * Critères documentés dans docs/adr (croissance, convergence, diffusion).
- */
-export function scoreTrend(trend: Trend): Score {
-  const m = trend.mentions;
-  const recent = m[m.length - 1];
-  const pic = Math.max(...m);
-
-  // Croissance soutenue : la dernière période reste proche du pic
-  const croissance = Math.round((recent / pic) * 40);
-  // Convergence : une vraie tendance apparaît sur plusieurs types de sources
-  const convergence = Math.min(trend.sources.length, 5) * 6;
-  // Diffusion géographique
-  const diffusion = Math.min(trend.pays.length, 5) * 6;
-
-  const total = croissance + convergence + diffusion;
-  const verdict =
-    total >= 70 ? 'tendance durable' : total >= 45 ? 'à surveiller' : 'buzz';
-
-  return { total, croissance, convergence, diffusion, verdict };
+export async function getTrend(id: string): Promise<Trend | undefined> {
+  const { rows } = await pool.query<Trend>(
+    `SELECT ${COLONNES} FROM trends WHERE id = $1`,
+    [id],
+  );
+  return rows[0];
 }

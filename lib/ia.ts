@@ -115,18 +115,25 @@ export async function enregistrerAnalyse(
 /** Note d'une page « Proposer la piste » : brouillon modifiable par Camille. */
 export function notePiste(trend: Trend, p: Proposition) {
   const e = ETATS[etat(trend.score)];
+  const ref = (a: Proposition['alternatives'][number]['arome']) =>
+    p.source === 'site' ? ` (${a.ref})` : '';
   const arome = p.auCatalogue
-    ? `${p.auCatalogue.nom} (${p.auCatalogue.ref}), déjà au catalogue : mise sur le marché en environ ${p.delaiMois} mois.`
-    : `Aucun arôme au catalogue : création à lancer, environ ${p.delaiMois} mois.`;
+    ? `${p.auCatalogue.nom}${ref(p.auCatalogue)}, déjà au catalogue : mise sur le marché en environ ${p.delaiMois} mois.`
+    : p.aDevelopper
+      ? `${p.aDevelopper.nom}, à développer : environ ${p.delaiMois} mois.`
+      : `Aucun arôme au catalogue : création à lancer, environ ${p.delaiMois} mois.`;
   const alternatives = p.alternatives
-    .map((a) => `- ${a.arome.nom} (${a.arome.ref}), proximité ${a.proximite} %`)
+    .map(
+      (a) =>
+        `- ${a.arome.nom}${ref(a.arome)}, ${p.source === 'data' ? 'faisabilité' : 'proximité'} ${a.proximite} %`,
+    )
     .join('\n');
   const risques = [p.auCatalogue, ...p.alternatives.map((a) => a.arome)]
     .filter((a) => a !== null)
     .slice(0, 2)
     .map(
       (a) =>
-        `- ${a.nom} : matière ${a.disponibilite}, coût ${a.cout === 'stable' ? 'stable' : `en ${a.cout}`}. ${a.risque}`,
+        `- ${a.nom} : matière ${a.disponibilite}, ${a.prixKg !== null ? `${a.prixKg} €/kg` : `coût ${a.cout === 'stable' ? 'stable' : `en ${a.cout}`}`}. ${a.risque}`,
     )
     .join('\n');
 
@@ -136,9 +143,9 @@ Pourquoi maintenant
 ${trend.nom} obtient ${trend.score}/100 au score de durabilité (${e.toLowerCase()}). Évolution ${trend.evolution}/100, récurrence ${trend.recurrence}/100, diffusion ${trend.diffusion}/100. En hausse : ${trend.pays.map(nomPays).join(', ')}.
 
 Ce que Givaudan peut proposer
-${arome}
+${arome}${p.sousTension ? '\nMatière sous tension : privilégier une alternative.' : ''}${p.recommandationIa ? `\nRecommandation de l'IA de l'équipe Data : ${p.recommandationIa}` : ''}
 
-Alternatives du catalogue
+Alternatives ${p.source === 'data' ? "proposées par l'équipe Data" : 'du catalogue'}
 ${alternatives || '- Aucune alternative proche.'}
 
 Idées produits
@@ -147,5 +154,5 @@ ${p.pistes.map((x) => `- ${METIERS[x.metier]} : ${x.idee}`).join('\n')}
 Risques matière
 ${risques || '- Aucun risque identifié.'}
 
-Données simulées pour le prototype.`;
+${p.source === 'data' ? "Score et courbe réels (équipe Data). Catalogue d'arômes simulé pour le prototype." : 'Données simulées pour le prototype.'}`;
 }

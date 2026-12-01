@@ -24,6 +24,14 @@ export interface Trend {
   courbe: number[];
   arome_ref: string | null;
   simule: boolean;
+  /** Fiabilité donnée par l'équipe Data, selon le nombre de sources */
+  confiance: 'basse' | 'moyenne' | 'élevée' | null;
+  /** Sources réelles utilisées par l'équipe Data */
+  sources: string[];
+  /** Date de la collecte Data (AAAA-MM-JJ) */
+  maj_data: string | null;
+  /** D'où vient l'affichage : API Data en direct, base (cache) ou simulé */
+  source: 'api' | 'cache' | 'simule';
 }
 
 export const METIERS: Record<Metier, string> = {

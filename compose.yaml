@@ -8,6 +8,8 @@ services:
       - '8080:3000'
     environment:
       DATABASE_URL: postgres://app:app@db:5432/app
+      # API de l'équipe Data (ADR 0009) ; vide = la base sert de cache
+      DATA_API_URL: ${DATA_API_URL:-}
       # Ollama sur la machine par défaut ; surchargeable par un fichier .env
       AI_BASE_URL: ${AI_BASE_URL:-http://host.docker.internal:11434/v1}
       AI_MODEL: ${AI_MODEL:-llama3.2:1b}

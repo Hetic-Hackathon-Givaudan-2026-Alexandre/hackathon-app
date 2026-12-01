@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API du Détecteur de tendances (Trend Intelligence)
-  version: 0.2.0
+  version: 0.4.0
   description: >
     Contrat de l'API du prototype (voir docs/adr/0004-contrat-api-openapi.md).
     Les routes sont servies par Next.js depuis app/api/. Toutes les données
@@ -185,6 +185,10 @@ components:
         - courbe
         - arome_ref
         - simule
+        - confiance
+        - sources
+        - maj_data
+        - source
       properties:
         id:
           type: string
@@ -225,7 +229,7 @@ components:
           description: Revient-elle chaque année (0-100)
         diffusion:
           type: integer
-          description: Nombre de pays où elle monte (0-100)
+          description: Sources et médias qui en parlent (0-100)
         courbe:
           type: array
           description: Intérêt mensuel 0-100, 60 mois (déc. 2021 à nov. 2026)
@@ -235,6 +239,27 @@ components:
           type: [string, 'null']
         simule:
           type: boolean
+          description: false si les chiffres viennent de l'équipe Data
+        confiance:
+          type: [string, 'null']
+          enum: [basse, moyenne, élevée, null]
+          description: Fiabilité donnée par l'équipe Data (nombre de sources)
+        sources:
+          type: array
+          description: Sources réelles utilisées par l'équipe Data
+          items:
+            type: string
+        maj_data:
+          type: [string, 'null']
+          format: date
+          description: Date de la collecte Data
+        source:
+          type: string
+          enum: [api, cache, simule]
+          description: >-
+            api : chiffres lus en direct sur l'API Data ; cache : API Data
+            injoignable, dernières valeurs connues en base ; simule : tendance
+            que l'équipe Data ne suit pas (ADR 0009)
     TrendDetaillee:
       allOf:
         - $ref: '#/components/schemas/Trend'
@@ -244,7 +269,7 @@ components:
             etat:
               type: string
               enum: [durable, surveiller, buzz]
-              description: ≥ 70 durable, 40 à 69 à surveiller, < 40 buzz
+              description: ≥ 35 durable, 25 à 34 à surveiller, < 25 buzz
             variation:
               type: [integer, 'null']
               description: Points gagnés ou perdus depuis la veille
@@ -259,6 +284,7 @@ components:
           description,
           disponibilite,
           cout,
+          prixKg,
           recolte,
           risque,
         ]
@@ -280,23 +306,54 @@ components:
           type: string
           enum: [disponible, tendue, rare]
         cout:
-          type: string
-          enum: [stable, hausse, baisse]
+          type: [string, 'null']
+          enum: [stable, hausse, baisse, null]
+          description: null pour le catalogue de l'équipe Data (prix à la place)
+        prixKg:
+          type: [number, 'null']
+          description: Prix au kilo (catalogue simulé de l'équipe Data)
         recolte:
           type: string
         risque:
           type: string
     Proposition:
       type: object
-      required: [auCatalogue, delaiMois, alternatives, pistes]
+      required:
+        [
+          source,
+          auCatalogue,
+          aDevelopper,
+          sousTension,
+          recommandationIa,
+          delaiMois,
+          alternatives,
+          pistes,
+        ]
       properties:
+        source:
+          type: string
+          enum: [data, site]
+          description: >-
+            data : recommandation de l'API Data (tendance lue en direct) ;
+            site : calcul du site par similarité de notes (repli)
+        aDevelopper:
+          oneOf:
+            - $ref: '#/components/schemas/Arome'
+            - type: 'null'
+          description: Arôme à développer quand rien n'existe au catalogue
+        sousTension:
+          type: boolean
+          description: La matière principale est rare ou à risque de récolte
+        recommandationIa:
+          type: [string, 'null']
+          description: Recommandation pré-calculée par l'IA de l'équipe Data
         auCatalogue:
           oneOf:
             - $ref: '#/components/schemas/Arome'
             - type: 'null'
         delaiMois:
           type: integer
-          description: 1 si l'arôme existe au catalogue, 6 sinon
+          description: Mois avant mise sur le marché (1 si au catalogue, 6 sinon)
         alternatives:
           type: array
           maxItems: 3
@@ -308,7 +365,7 @@ components:
                 $ref: '#/components/schemas/Arome'
               proximite:
                 type: integer
-                description: Proximité en %
+                description: Proximité (site) ou faisabilité (équipe Data), en %
               notesCommunes:
                 type: array
                 items:

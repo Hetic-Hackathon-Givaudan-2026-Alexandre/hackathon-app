@@ -9,6 +9,7 @@ import {
   AnneauScore,
   BadgeEtat,
   Pastille,
+  SourceDonnees,
   Variation,
 } from '@/app/components/ui';
 import { type Arome, proposition } from '@/lib/catalogue';
@@ -91,7 +92,7 @@ export default async function FicheTendance({
     {
       nom: 'Diffusion',
       valeur: trend.diffusion,
-      aide: 'Dans combien de pays monte-t-elle ?',
+      aide: 'Combien de sources et de médias en parlent ?',
     },
   ];
 
@@ -101,6 +102,9 @@ export default async function FicheTendance({
         <h2 id="score" className="text-lg font-medium">
           Score de durabilité
         </h2>
+        <div className="mt-3">
+          <SourceDonnees trend={trend} />
+        </div>
         <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-center">
           <div className="flex flex-col items-center gap-2">
             <AnneauScore score={trend.score} etat={e} />
@@ -152,6 +156,23 @@ export default async function FicheTendance({
         <h2 id="proposer" className="text-lg font-medium">
           Ce que Givaudan peut proposer
         </h2>
+        <p className="mt-1 text-sm text-brume">
+          {p.source === 'data'
+            ? "Recommandation de l'équipe Data (API), catalogue d'arômes simulé."
+            : "Calcul du site sur le catalogue d'arômes simulé."}
+        </p>
+        {p.recommandationIa && (
+          <p className="mt-4 text-texte/90">
+            <span aria-hidden="true" className="text-lueur">
+              ✦{' '}
+            </span>
+            {p.recommandationIa}
+            <span className="mt-1 block text-xs text-brume">
+              Rédigé par l&apos;IA de l&apos;équipe Data (qwen2.5:7b), à partir
+              du catalogue.
+            </span>
+          </p>
+        )}
 
         <div className="mt-4 rounded-2xl bg-white/[0.04] p-4">
           {p.auCatalogue ? (
@@ -161,14 +182,29 @@ export default async function FicheTendance({
                   Au catalogue
                 </span>
                 <span className="font-medium">{p.auCatalogue.nom}</span>
-                <span className="text-sm text-brume">
-                  réf. {p.auCatalogue.ref}
-                </span>
+                {p.source === 'site' && (
+                  <span className="text-sm text-brume">
+                    réf. {p.auCatalogue.ref}
+                  </span>
+                )}
                 <span className="ml-auto text-sm">
                   Délai : environ <strong>{p.delaiMois} mois</strong>
                 </span>
               </div>
               <Matiere arome={p.auCatalogue} />
+            </>
+          ) : p.aDevelopper ? (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-ambre/15 px-3 py-1 text-sm font-medium text-ambre">
+                  À développer
+                </span>
+                <span className="font-medium">{p.aDevelopper.nom}</span>
+                <span className="ml-auto text-sm">
+                  Délai : environ <strong>{p.delaiMois} mois</strong>
+                </span>
+              </div>
+              <Matiere arome={p.aDevelopper} />
             </>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
@@ -185,15 +221,30 @@ export default async function FicheTendance({
           )}
         </div>
 
+        {p.sousTension && (
+          <p className="mt-3 rounded-xl bg-ambre/10 px-4 py-2 text-sm text-ambre ring-1 ring-ambre/30">
+            Matière sous tension : privilégier une alternative.
+          </p>
+        )}
+
         <h3 className="mt-6 text-sm font-medium text-brume">
-          Alternatives du catalogue, par similarité
+          {p.source === 'data'
+            ? 'Alternatives de la même famille, par faisabilité'
+            : 'Alternatives du catalogue, par similarité'}
         </h3>
+        {p.alternatives.length === 0 && (
+          <p className="mt-3 text-sm text-brume">
+            Aucune alternative proposée.
+          </p>
+        )}
         <ol className="mt-3 space-y-3">
           {p.alternatives.map((a) => (
             <li key={a.arome.ref} className="rounded-2xl bg-white/[0.04] p-4">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="font-medium">{a.arome.nom}</span>
-                <span className="text-sm text-brume">réf. {a.arome.ref}</span>
+                {p.source === 'site' && (
+                  <span className="text-sm text-brume">réf. {a.arome.ref}</span>
+                )}
                 <span className="ml-auto flex items-center gap-2 text-sm">
                   <span className="h-1.5 w-20 rounded-full bg-white/10">
                     <span
@@ -201,11 +252,15 @@ export default async function FicheTendance({
                       style={{ width: `${a.proximite}%` }}
                     />
                   </span>
-                  <span className="tabular-nums">{a.proximite} %</span>
+                  <span className="tabular-nums">
+                    {p.source === 'data' && 'faisabilité '}
+                    {a.proximite} %
+                  </span>
                 </span>
               </div>
               <p className="mt-1 text-sm text-texte/80">
-                En commun : {a.notesCommunes.join(', ')}. {a.arome.description}
+                {p.source === 'data' ? 'Famille' : 'En commun'} :{' '}
+                {a.notesCommunes.join(', ')}. {a.arome.description}
               </p>
               <Matiere arome={a.arome} />
             </li>
@@ -253,8 +308,9 @@ export default async function FicheTendance({
           </p>
         </div>
         <p className="text-xs text-brume">
-          Courbe simulée au format Google Trends (indice 0 à 100), en attendant
-          l&apos;export de l&apos;équipe Data.
+          {trend.simule
+            ? 'Courbe simulée au format Google Trends (indice 0 à 100).'
+            : "Google Trends France, collecté par l'équipe Data (indice 0 à 100, 100 = pic)."}
         </p>
         <div className="mt-4">
           <Courbe points={courbe} />
@@ -374,9 +430,14 @@ function Matiere({ arome }: { arome: Arome }) {
     tendue: 'text-ambre',
     rare: 'text-alerte',
   }[arome.disponibilite];
-  const cout = { stable: 'stable', hausse: 'en hausse', baisse: 'en baisse' }[
-    arome.cout
-  ];
+  const cout =
+    arome.prixKg !== null
+      ? `${arome.prixKg} €/kg`
+      : arome.cout
+        ? { stable: 'stable', hausse: 'en hausse', baisse: 'en baisse' }[
+            arome.cout
+          ]
+        : '—';
   return (
     <dl className="mt-3 grid grid-cols-3 gap-x-4 gap-y-2 text-xs">
       <div>
@@ -386,7 +447,9 @@ function Matiere({ arome }: { arome: Arome }) {
         </dd>
       </div>
       <div>
-        <dt className="text-brume">Coût</dt>
+        <dt className="text-brume">
+          {arome.prixKg !== null ? 'Prix' : 'Coût'}
+        </dt>
         <dd className="font-medium">{cout}</dd>
       </div>
       <div>

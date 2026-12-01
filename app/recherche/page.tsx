@@ -6,6 +6,14 @@ import { getTrends } from '@/lib/trends';
 
 export const dynamic = 'force-dynamic';
 
+/** Demandes qui donnent un résultat, proposées quand rien ne correspond. */
+const EXEMPLES = [
+  "boisson aux agrumes pour l'Asie",
+  'parfum gourmand',
+  'soin de la peau',
+  'dessert tendance',
+];
+
 export default async function Recherche({
   searchParams,
 }: {
@@ -48,10 +56,28 @@ export default async function Recherche({
               </ol>
             </>
           ) : (
-            <p className="verre p-6 text-brume">
-              Aucune tendance ne correspond, essayez avec un ingrédient ou un
-              pays.
-            </p>
+            <div className="verre p-6">
+              <p className="text-texte">
+                Aucune tendance suivie ne correspond à « {q} ».
+              </p>
+              <p className="mt-2 text-sm text-brume">
+                Le prototype ne cherche que dans les tendances déjà collectées.
+                En production, une demande nouvelle lancerait une collecte par
+                l&apos;équipe Data. Essayez par exemple :
+              </p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {EXEMPLES.map((e) => (
+                  <li key={e}>
+                    <Link
+                      href={`/recherche?q=${encodeURIComponent(e)}`}
+                      className="inline-flex rounded-full border border-bord px-4 py-1.5 text-sm hover:bg-white/10"
+                    >
+                      {e}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </section>
       )}

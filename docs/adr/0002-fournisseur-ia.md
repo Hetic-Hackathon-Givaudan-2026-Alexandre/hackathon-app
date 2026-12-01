@@ -1,6 +1,6 @@
 # 0002. Appeler l'IA via une interface compatible OpenAI : Ollama en dev, Claude pour la démo
 
-- **Statut :** acceptée
+- **Statut :** remplacée par 0010 (en ligne, l'IA n'est plus appelée en direct)
 - **Date :** 2026-11-10
 - **Décideurs :** Alexandre (tech-lead), équipe Data
 

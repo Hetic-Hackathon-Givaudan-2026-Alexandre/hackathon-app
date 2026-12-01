@@ -1,19 +1,14 @@
-import ListeSuivies from '@/app/components/ListeSuivies';
+import Favoris from '@/app/components/Favoris';
 import { getTrends } from '@/lib/trends';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Suivies() {
+/** Onglet Mes tendances : les tendances suivies et leur évolution. */
+export default async function PageFavoris() {
   const trends = await getTrends();
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <h1 className="text-4xl font-normal">Favoris</h1>
-      <p className="mt-2 text-brume">
-        Les tendances que vous suivez, et leur évolution depuis hier.
-      </p>
-      <div className="mt-8">
-        <ListeSuivies trends={trends} />
-      </div>
+    <main className="mx-auto max-w-[1680px] px-4 pt-28 pb-10 sm:pt-32 sm:px-6 lg:px-12">
+      <Favoris trends={trends} />
     </main>
   );
 }

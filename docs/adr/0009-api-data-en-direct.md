@@ -23,4 +23,4 @@ Le serveur Next.js appelle l'API Data (`lib/data-api.ts`), à l'adresse donnée 
 - Le site suit les nouvelles collectes Data sans copier de fichier ni fusionner de PR.
 - La démo marche même si l'API Data est éteinte, en affichant « cache ».
 - Si Data renomme une route ou un champ, on bascule sur le cache : le contrat est leur Swagger (`/docs`).
-- Une adresse ngrok change à chaque relance : l'API Data doit être hébergée (Render) pour le lien public.
+- L'API Data est hébergée par l'équipe Data sur Render depuis le 1er décembre (avant : ngrok sur un poste, hors ligne dès qu'il s'éteint). Elle aussi se met en veille : le premier appel peut dépasser 3 s et afficher « Cache ».

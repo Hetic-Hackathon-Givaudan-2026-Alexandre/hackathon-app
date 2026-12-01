@@ -20,7 +20,7 @@ export default function BarreRecherche({
         className="h-4 w-4 shrink-0 text-brume"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.4"
       >
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-3.5-3.5" />
@@ -35,13 +35,13 @@ export default function BarreRecherche({
         required
         defaultValue={valeur}
         placeholder="boisson aux agrumes pour l'Asie"
-        className={`min-w-0 flex-1 bg-transparent placeholder:text-brume/70 focus:outline-none ${
+        className={`min-w-0 flex-1 bg-transparent placeholder:text-brume focus:outline-none ${
           grande ? 'py-2 text-lg' : 'py-1 text-sm'
         }`}
       />
       <button
         type="submit"
-        className={`rounded-full bg-givaudan font-medium text-white hover:bg-givaudan/90 ${
+        className={`rounded-full bg-white font-medium text-espace hover:bg-white/90 ${
           grande ? 'px-6 py-3' : 'px-4 py-1.5 text-sm'
         }`}
       >

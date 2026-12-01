@@ -25,11 +25,13 @@ export default async function Recherche({
     : { resultats: [], source: 'mots-cles' as const };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <Link href="/" className="text-sm text-brume hover:text-texte">
-        ← Fil du jour
-      </Link>
-      <h1 className="mt-4 text-4xl font-normal">Recherche pour un client</h1>
+    <main className="mx-auto max-w-7xl px-4 pt-28 pb-10 sm:pt-32 sm:px-6">
+      <h1 className="text-[34px] leading-none font-medium tracking-[-0.035em] sm:text-[48px]">
+        Brief <span className="accent">client</span>
+      </h1>
+      <p className="mt-4 text-[16px] text-brume">
+        Un brief, un ingrédient, un marché.
+      </p>
       <div className="mt-6 max-w-2xl">
         <BarreRecherche valeur={q} grande />
       </div>
@@ -39,13 +41,8 @@ export default async function Recherche({
           {resultats.length ? (
             <>
               <p className="mb-5 text-brume">
-                {resultats.length} tendance{resultats.length > 1 ? 's' : ''}{' '}
-                pour « {q} », de la plus pertinente à la moins pertinente.{' '}
-                <span className="text-sm">
-                  {source === 'ia'
-                    ? '✦ Classées par l’IA.'
-                    : 'Classées par correspondance des mots.'}
-                </span>
+                {resultats.length} résultat{resultats.length > 1 ? 's' : ''}
+                {source === 'ia' && <span className="text-sm"> · ✦ IA</span>}
               </p>
               <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {resultats.map(({ trend, raison }) => (

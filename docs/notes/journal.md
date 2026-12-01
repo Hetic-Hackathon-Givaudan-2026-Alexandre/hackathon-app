@@ -7,3 +7,10 @@ Deux lignes par soir : ce qui a bloqué, ce qui a été fait, ce qu'on ferait au
 - **Fait :** site en ligne (Render + Neon, ADR 0008) ; site branché en direct sur l'API Data avec la base en cache (ADR 0009) ; arômes de l'API Data sur la fiche.
 - **Bloqué :** `psql` vers Neon bloqué par le wifi de l'école (SQL Editor à la place) ; Render relié au mauvais compte GitHub ; `main` encore en semaine 1 au premier déploiement ; API Data sur ngrok, hors ligne dès que leur PC s'éteint.
 - **Autrement :** passer `develop` sur `main` avant de créer le service Render ; mettre l'API Data en ligne en binôme dès le matin.
+
+## Mardi 1er décembre
+
+- **Fait :** PR #40, #43, #44 fusionnées et mises en ligne (#45) ; base Neon mise à jour (SQL Editor) ; `DATA_API_URL` ajoutée dans Render.
+- **Bloqué :** `develop` → `main` impossible à fusionner : la PR #39 avait été fusionnée en squash. Réparé par une fusion sans changement de fichiers (PR #46). Conflit sur `lib/data-api.ts` en remettant à jour la branche des arômes : branches empilées.
+- **API Data :** hébergée sur Render par l'équipe Data à 14 h 55 (https://trends-api-g16.onrender.com), contrat inchangé ; `DATA_API_URL` mise à jour.
+- **Autrement :** `develop` → `main` toujours en merge commit ; attendre la fusion d'une PR avant de créer la branche suivante.

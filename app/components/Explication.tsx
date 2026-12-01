@@ -22,6 +22,7 @@ export default function Explication({
 }) {
   const [analyse, setAnalyse] = useState<Analyse | null>(initiale);
   const [erreur, setErreur] = useState(false);
+  const [tout, setTout] = useState(false);
 
   useEffect(() => {
     if (initiale) return;
@@ -54,12 +55,21 @@ export default function Explication({
   const parIa = analyse.modele !== 'texte calculé';
   return (
     <div aria-live="polite">
-      <p className="text-texte/90">{analyse.explication}</p>
-      <p className="mt-1 text-xs text-brume">
-        {parIa
-          ? `✦ Rédigé par l'IA (${analyse.modele}) à partir des chiffres`
-          : 'Texte calculé à partir des 3 critères (IA indisponible)'}
-        , recommandation : <strong>{analyse.recommandation}</strong>
+      {/* Trois lignes par défaut : l'essentiel, le reste sur demande */}
+      <p className={`text-texte/90 ${tout ? '' : 'line-clamp-3'}`}>
+        {analyse.explication}
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px] text-brume">
+        <button
+          type="button"
+          onClick={() => setTout((t) => !t)}
+          className="text-lueur hover:underline"
+        >
+          {tout ? 'Réduire' : 'Lire tout'}
+        </button>
+        <span title={parIa ? analyse.modele : 'IA indisponible'}>
+          {parIa ? '✦ IA' : 'Texte calculé'} · {analyse.recommandation}
+        </span>
       </p>
     </div>
   );

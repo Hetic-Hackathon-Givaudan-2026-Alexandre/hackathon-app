@@ -5,7 +5,7 @@ import Link from 'next/link';
 /** Erreur inattendue sur une page : on le dit, et on propose de réessayer. */
 export default function Erreur({ reset }: { reset: () => void }) {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+    <main className="mx-auto max-w-7xl px-4 pt-32 pb-20 sm:px-6">
       <h1 className="text-4xl font-normal">Cette page n’a pas pu s’afficher</h1>
       <p className="mt-3 max-w-xl text-brume">
         Le serveur se réveille peut-être (hébergement gratuit, environ une

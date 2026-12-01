@@ -14,10 +14,10 @@ const LIGNES: {
       'Yuzu, matcha, ube, sérum aux peptides, pistache, kombucha, chocolat de Dubaï. Calculés par l’équipe Data à partir de Google Trends (France), Wikipedia et Google News, lus en direct sur leur API.',
   },
   {
-    quoi: '6 autres tendances',
+    quoi: '31 autres tendances',
     statut: 'Simulé',
     detail:
-      'Musc propre, swicy, eau de riz, fleur de sureau, poivre timut, gel nuage : chiffres inventés pour montrer le parcours. Marquées « Données simulées » sur leur fiche.',
+      'Musc propre, swicy, maracuja, goyave rose, cerise noire… : chiffres inventés pour montrer le parcours. Marquées « Simulé » sur leur fiche. Photos fournies par l’équipe design.',
   },
   {
     quoi: 'Catalogue d’arômes Givaudan',
@@ -47,7 +47,7 @@ const COULEUR = {
 
 export default function APropos() {
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <main className="mx-auto max-w-4xl px-4 pt-28 pb-10 sm:px-6 sm:pt-32">
       <Link href="/" className="text-sm text-brume hover:text-texte">
         ← Fil du jour
       </Link>

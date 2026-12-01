@@ -1,340 +1,468 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { PAYS } from '@/lib/pays';
+import type {
+  ArcGlobe,
+  PointLumineux,
+  SceneGlobe,
+  ZoneGlobe,
+} from '@/app/components/globe/scene';
 
-export interface PointGlobe {
-  pays: string;
-  /** Intensité de 0 à 1 : taille et éclat du point */
-  intensite: number;
+export type { ArcGlobe, PointLumineux, ZoneGlobe };
+
+export interface MarqueurGlobe {
+  id: string;
+  lat: number;
+  lng: number;
+  /** blanc : signal ; rouge : point chaud ; vert : tendance qui monte */
+  couleur?: 'blanc' | 'rouge' | 'vert' | 'ambre' | 'prochain';
+  taille?: 'petit' | 'moyen' | 'grand';
+  /** Bulle affichée au survol */
+  titre?: string;
+  detail?: string;
+  /** Lien ouvert au clic sur le point */
+  href?: string;
+  /** Photo ronde à la place du point (une tendance) */
+  image?: string;
+  /** Affiché en retrait (autres tendances pendant un voyage). */
+  discret?: boolean;
 }
 
 export interface EtiquetteGlobe {
-  pays: string;
+  /** Marqueur auquel l'étiquette est reliée par un trait */
+  marqueurId: string;
   titre: string;
   sousTitre: string;
+  href?: string;
 }
 
-/** Position (rayon 1) d'une latitude / longitude, alignée sur la texture NASA. */
-function position(lat: number, lng: number, rayon = 1) {
-  const polaire = ((90 - lat) * Math.PI) / 180;
-  const theta = ((lng + 180) * Math.PI) / 180;
-  return {
-    x: -rayon * Math.sin(polaire) * Math.cos(theta),
-    y: rayon * Math.cos(polaire),
-    z: rayon * Math.sin(polaire) * Math.sin(theta),
-  };
+export interface VueGlobe {
+  lat: number;
+  lng: number;
+  /** Distance de la caméra au centre (le rayon de la Terre vaut 1) */
+  distance: number;
 }
 
 /**
- * Terre réaliste (Three.js, textures NASA Visible Earth du dossier public/textures) :
- * nuages, atmosphère, un point lumineux par pays où une tendance monte et des
- * arcs depuis le pays d'origine. Tourne lentement, se fait glisser à la souris.
- * Design repris de la maquette Product (voir docs/adr/0007).
+ * Globe 3D photoréaliste (three.js) : textures NASA 4K, nuages, atmosphère,
+ * lumières des villes. Glisser pour tourner, pincer / boutons pour zoomer.
+ * Les points sont en HTML (nets en HD, cliquables au clavier).
  */
 export default function Globe({
-  points,
-  arcsDepuis,
-  etiquettes = [],
-  centre = 'JP',
+  marqueurs = [],
+  zones = [],
+  points = [],
+  arcs = [],
+  onPoint,
+  intro = false,
+  etiquette,
+  vue,
+  decalage = { x: 0, y: 0 },
+  rotationAuto = true,
+  zoomMolette = false,
+  commandes = true,
+  interactif = true,
+  afficherIndice = true,
+  onMarqueur,
   className = '',
 }: {
-  points: PointGlobe[];
-  arcsDepuis?: string;
-  etiquettes?: EtiquetteGlobe[];
-  centre?: string;
+  marqueurs?: MarqueurGlobe[];
+  zones?: ZoneGlobe[];
+  /** Centaines de petits points lumineux (villes), rendus par la carte graphique */
+  points?: PointLumineux[];
+  /** Arcs lumineux animés entre pays */
+  arcs?: ArcGlobe[];
+  /** Clic sur un point lumineux (index dans `points`) */
+  onPoint?: (index: number) => void;
+  /** Arrivée animée depuis l'espace */
+  intro?: boolean;
+  etiquette?: EtiquetteGlobe;
+  vue: VueGlobe;
+  /** Décale le globe dans son cadre (fractions de la largeur / hauteur) */
+  decalage?: { x: number; y: number };
+  rotationAuto?: boolean;
+  /** Zoom à la molette (à éviter quand la page doit défiler) */
+  zoomMolette?: boolean;
+  /** Boutons zoom + / − et recentrer */
+  commandes?: boolean;
+  /** Le globe répond au glisser (sinon la page défile par-dessus) */
+  interactif?: boolean;
+  /** Bulle « Glissez pour faire tourner la Terre » au démarrage */
+  afficherIndice?: boolean;
+  /** Clic sur un point sans lien (ex. ouvrir le voyage dans le temps) */
+  onMarqueur?: (id: string) => void;
   className?: string;
 }) {
-  const conteneur = useRef<HTMLDivElement>(null);
-  const refsEtiquettes = useRef<(HTMLDivElement | null)[]>([]);
-  const [indisponible, setIndisponible] = useState(false);
+  const cadre = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<SceneGlobe | null>(null);
+  const elements = useRef(new Map<string, HTMLElement>());
+  const elEtiquette = useRef<HTMLDivElement>(null);
+  const premiereVue = useRef(true);
+  const [pret, setPret] = useState(false);
+  const [indice, setIndice] = useState(true);
+  const [erreur, setErreur] = useState(false);
 
+  // Données lues à chaque image par la boucle de rendu
+  const donnees = useRef({ marqueurs, etiquette, vue });
+  donnees.current = { marqueurs, etiquette, vue };
+
+  // Création de la scène (une seule fois)
   useEffect(() => {
-    const el = conteneur.current;
-    if (!el) return;
-    let arrete = false;
-    let nettoyer = () => {};
+    let annule = false;
+    let instance: SceneGlobe | null = null;
+    const reduit = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
 
-    import('three').then((THREE) => {
-      if (arrete) return;
-      let renderer: InstanceType<typeof THREE.WebGLRenderer>;
-      try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      } catch {
-        setIndisponible(true);
-        return;
-      }
-      const reduit = window.matchMedia(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      el.appendChild(renderer.domElement);
-      renderer.domElement.style.display = 'block';
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-      camera.position.set(0, 0, 4.1);
-
-      // Lumière : un soleil en haut à gauche, comme sur la maquette
-      scene.add(new THREE.AmbientLight(0x6f86b8, 0.55));
-      const soleil = new THREE.DirectionalLight(0xffffff, 2.4);
-      soleil.position.set(-3, 2, 4);
-      scene.add(soleil);
-
-      const terre = new THREE.Group();
-      scene.add(terre);
-
-      const chargeur = new THREE.TextureLoader();
-      const jour = chargeur.load('/textures/terre-jour.jpg');
-      jour.colorSpace = THREE.SRGBColorSpace;
-      jour.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      const relief = chargeur.load('/textures/relief.jpg');
-      const nuages = chargeur.load('/textures/nuages.jpg');
-
-      terre.add(
-        new THREE.Mesh(
-          new THREE.SphereGeometry(1, 96, 96),
-          new THREE.MeshPhongMaterial({
-            map: jour,
-            bumpMap: relief,
-            bumpScale: 4,
-            specular: new THREE.Color(0x1a2a44),
-            shininess: 14,
-          }),
-        ),
-      );
-
-      const coucheNuages = new THREE.Mesh(
-        new THREE.SphereGeometry(1.012, 96, 96),
-        new THREE.MeshPhongMaterial({
-          color: 0xffffff,
-          alphaMap: nuages,
-          transparent: true,
-          opacity: 0.55,
-          depthWrite: false,
-        }),
-      );
-      terre.add(coucheNuages);
-
-      // Atmosphère : halo bleu sur le bord (effet de Fresnel)
-      scene.add(
-        new THREE.Mesh(
-          new THREE.SphereGeometry(1.16, 64, 64),
-          new THREE.ShaderMaterial({
-            vertexShader: `varying vec3 vN;
-              void main(){ vN = normalize(normalMatrix * normal);
-              gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-            fragmentShader: `varying vec3 vN;
-              void main(){ float i = pow(0.72 - dot(vN, vec3(0.0,0.0,1.0)), 3.2);
-              gl_FragColor = vec4(0.32,0.62,1.0,1.0) * i; }`,
-            side: THREE.BackSide,
-            blending: THREE.AdditiveBlending,
-            transparent: true,
-            depthWrite: false,
-          }),
-        ),
-      );
-
-      // Point lumineux : texture dessinée une fois sur un canvas
-      const toile = document.createElement('canvas');
-      toile.width = toile.height = 128;
-      const ctx = toile.getContext('2d')!;
-      const degrade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-      degrade.addColorStop(0, 'rgba(255,255,255,1)');
-      degrade.addColorStop(0.18, 'rgba(255,255,255,0.95)');
-      degrade.addColorStop(0.35, 'rgba(160,240,110,0.45)');
-      degrade.addColorStop(1, 'rgba(160,240,110,0)');
-      ctx.fillStyle = degrade;
-      ctx.fillRect(0, 0, 128, 128);
-      const texturePoint = new THREE.CanvasTexture(toile);
-
-      const anneaux: {
-        sprite: InstanceType<typeof THREE.Sprite>;
-        base: number;
-        dec: number;
-      }[] = [];
-      const ancres = new Map<string, InstanceType<typeof THREE.Vector3>>();
-      points.forEach((p, i) => {
-        const c = PAYS[p.pays];
-        if (!c) return;
-        const pos = position(c.lat, c.lng, 1.015);
-        const v = new THREE.Vector3(pos.x, pos.y, pos.z);
-        ancres.set(p.pays, v);
-        const taille = 0.05 + p.intensite * 0.07;
-        const coeur = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: texturePoint,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            transparent: true,
-          }),
-        );
-        coeur.position.copy(v);
-        coeur.scale.setScalar(taille);
-        terre.add(coeur);
-        // Halo qui pulse autour des pays les plus actifs
-        if (p.intensite > 0.6) {
-          const halo = new THREE.Sprite(
-            new THREE.SpriteMaterial({
-              map: texturePoint,
-              color: 0x8fe34f,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false,
-              transparent: true,
-              opacity: 0.5,
-            }),
-          );
-          halo.position.copy(v);
-          terre.add(halo);
-          anneaux.push({ sprite: halo, base: taille * 2.2, dec: i });
-        }
-      });
-
-      // Arcs depuis le pays d'origine
-      const origine = arcsDepuis ? ancres.get(arcsDepuis) : undefined;
-      if (origine) {
-        for (const [pays, cible] of ancres) {
-          if (pays === arcsDepuis) continue;
-          const milieu = origine
-            .clone()
-            .add(cible)
-            .multiplyScalar(0.5)
-            .normalize()
-            .multiplyScalar(1.15 + origine.distanceTo(cible) * 0.25);
-          const courbe = new THREE.QuadraticBezierCurve3(
-            origine,
-            milieu,
-            cible,
-          );
-          terre.add(
-            new THREE.Line(
-              new THREE.BufferGeometry().setFromPoints(courbe.getPoints(64)),
-              new THREE.LineBasicMaterial({
-                color: 0x8fe34f,
-                transparent: true,
-                opacity: 0.75,
-              }),
-            ),
-          );
-        }
-      }
-
-      // Orientation de départ : le pays « centre » face à nous
-      const c = PAYS[centre] ?? PAYS.JP;
-      const theta = ((c.lng + 180) * Math.PI) / 180;
-      let rotationY = Math.PI / 2 - theta;
-      terre.rotation.x = Math.max(-0.3, Math.min(0.5, (c.lat * Math.PI) / 360));
-      let glisse: { x: number; depart: number } | null = null;
-
-      const redimensionner = () => {
-        const l = el.clientWidth;
-        const h = el.clientHeight;
-        renderer.setSize(l, h, false);
-        renderer.domElement.style.width = '100%';
-        renderer.domElement.style.height = '100%';
-        camera.aspect = l / h;
-        camera.updateProjectionMatrix();
-      };
-      redimensionner();
-      const observateur = new ResizeObserver(redimensionner);
-      observateur.observe(el);
-
-      const baisser = (e: PointerEvent) => {
-        glisse = { x: e.clientX, depart: rotationY };
-      };
-      const bouger = (e: PointerEvent) => {
-        if (glisse) rotationY = glisse.depart + (e.clientX - glisse.x) / 250;
-      };
-      const lever = () => (glisse = null);
-      renderer.domElement.addEventListener('pointerdown', baisser);
-      window.addEventListener('pointermove', bouger);
-      window.addEventListener('pointerup', lever);
-
-      const temp = new THREE.Vector3();
-      const normale = new THREE.Vector3();
-      let image = 0;
-      const horloge = new THREE.Clock();
-      const animer = () => {
-        const t = horloge.getElapsedTime();
-        if (!glisse && !reduit) rotationY += 0.0012;
-        terre.rotation.y = rotationY;
-        coucheNuages.rotation.y += reduit ? 0 : 0.0002;
-        for (const a of anneaux) {
-          const k = (((t * 0.6 + a.dec * 0.37) % 1) + 1) % 1;
-          a.sprite.scale.setScalar(a.base * (0.6 + k));
-          (
-            a.sprite.material as InstanceType<typeof THREE.SpriteMaterial>
-          ).opacity = 0.55 * (1 - k);
-        }
-        renderer.render(scene, camera);
-
-        // Étiquettes HTML accrochées aux points, masquées derrière la Terre
-        etiquettes.forEach((e, i) => {
-          const div = refsEtiquettes.current[i];
-          const ancre = ancres.get(e.pays);
-          if (!div || !ancre) return;
-          temp.copy(ancre).applyMatrix4(terre.matrixWorld);
-          normale.copy(temp).normalize();
-          const visible =
-            normale.dot(camera.position.clone().normalize()) > 0.25;
-          temp.project(camera);
-          div.style.transform = `translate(${((temp.x + 1) / 2) * el.clientWidth}px, ${((1 - temp.y) / 2) * el.clientHeight}px) translate(-50%, calc(-100% - 14px))`;
-          div.style.opacity = visible ? '1' : '0';
+    import('@/app/components/globe/scene')
+      .then(({ SceneGlobe }) => {
+        if (annule || !cadre.current || !canvas.current) return;
+        instance = new SceneGlobe(cadre.current, canvas.current, {
+          dossierTextures: '/textures',
+          rotationAuto: rotationAuto && !reduit,
+          onPret: () => setPret(true),
+          intro: intro && !reduit,
         });
-        image = requestAnimationFrame(animer);
-      };
-      animer();
-
-      nettoyer = () => {
-        cancelAnimationFrame(image);
-        observateur.disconnect();
-        window.removeEventListener('pointermove', bouger);
-        window.removeEventListener('pointerup', lever);
-        renderer.dispose();
-        scene.traverse((o) => {
-          const m = o as unknown as {
-            geometry?: { dispose: () => void };
-            material?: { dispose: () => void };
-          };
-          m.geometry?.dispose();
-          m.material?.dispose();
-        });
-        renderer.domElement.remove();
-      };
-    });
+        scene.current = instance;
+        const { vue: v } = donnees.current;
+        instance.placer(v.lat, v.lng, v.distance);
+        instance.setDecalage(decalage.x, decalage.y, false);
+        instance.setZones(zones);
+        instance.setPoints(points);
+        instance.setArcs(arcs);
+        instance.setZoomMolette(zoomMolette);
+        instance.setInteractif(interactif);
+        const s = instance;
+        s.onImage = () => placerElements(s);
+      })
+      .catch(() => setErreur(true));
 
     return () => {
-      arrete = true;
-      nettoyer();
+      annule = true;
+      instance?.detruire();
+      scene.current = null;
     };
-  }, [points, arcsDepuis, centre, etiquettes]);
+    // La scène est créée une seule fois ; les props sont suivies par les effets ci-dessous
+  }, []);
+
+  useEffect(() => {
+    scene.current?.setZones(zones);
+  }, [zones]);
+
+  useEffect(() => {
+    scene.current?.setPoints(points);
+  }, [points]);
+
+  useEffect(() => {
+    scene.current?.setArcs(arcs);
+  }, [arcs]);
+
+  // Un clic (sans glisser) sur un point lumineux
+  const appui = useRef<{ x: number; y: number } | null>(null);
+  const rappelPoint = useRef(onPoint);
+  rappelPoint.current = onPoint;
+
+  useEffect(() => {
+    scene.current?.setDecalage(decalage.x, decalage.y);
+  }, [decalage.x, decalage.y]);
+
+  useEffect(() => {
+    scene.current?.setZoomMolette(zoomMolette);
+  }, [zoomMolette]);
+
+  useEffect(() => {
+    scene.current?.setInteractif(interactif);
+  }, [interactif]);
+
+  useEffect(() => {
+    const reduit = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    scene.current?.setRotationAuto(rotationAuto && !reduit);
+  }, [rotationAuto]);
+
+  // Changement de vue : vol animé jusqu'au nouveau point
+  useEffect(() => {
+    if (premiereVue.current) {
+      premiereVue.current = false;
+      return;
+    }
+    scene.current?.volerVers(vue.lat, vue.lng, vue.distance);
+  }, [vue.lat, vue.lng, vue.distance]);
+
+  // L'indice « Glissez pour explorer » disparaît après quelques secondes
+  useEffect(() => {
+    if (!pret) return;
+    const t = setTimeout(() => setIndice(false), 5000);
+    return () => clearTimeout(t);
+  }, [pret]);
+
+  /** Place les points et l'étiquette HTML sur le globe (à chaque image). */
+  function placerElements(s: SceneGlobe) {
+    for (const m of donnees.current.marqueurs) {
+      const el = elements.current.get(m.id);
+      if (!el) continue;
+      const p = s.projeter(m.lat, m.lng);
+      el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+      el.style.opacity = String(p.visible);
+      el.style.visibility = p.visible < 0.02 ? 'hidden' : 'visible';
+    }
+    const e = donnees.current.etiquette;
+    const el = elEtiquette.current;
+    if (e && el) {
+      const m = donnees.current.marqueurs.find((x) => x.id === e.marqueurId);
+      if (m) {
+        const p = s.projeter(m.lat, m.lng);
+        el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+        el.style.opacity = String(p.visible);
+        el.style.visibility = p.visible < 0.02 ? 'hidden' : 'visible';
+      }
+    }
+  }
+
+  const contenuEtiquette = etiquette && (
+    <>
+      <span className="etiquette-trait" aria-hidden="true" />
+      <span className="etiquette-bulle verre-fonce">
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-lueur/90 text-espace">
+          <IconeFeuille />
+        </span>
+        <span className="flex flex-col leading-tight">
+          <span className="text-[15px] font-medium text-texte">
+            {etiquette.titre}
+          </span>
+          <span className="text-[13px] text-brume">{etiquette.sousTitre}</span>
+        </span>
+        <span aria-hidden="true" className="ml-2 text-brume">
+          ›
+        </span>
+      </span>
+    </>
+  );
 
   return (
     <div
-      ref={conteneur}
-      role="img"
-      aria-label="Globe des pays où les tendances montent. Glissez pour le faire tourner."
-      className={`relative aspect-square w-full cursor-grab touch-pan-y active:cursor-grabbing ${className}`}
+      ref={cadre}
+      role="group"
+      aria-label="Globe interactif : glissez pour le faire tourner"
+      className={`globe relative h-full w-full overflow-hidden ${className}`}
     >
-      {indisponible && (
-        <p className="absolute inset-0 flex items-center justify-center text-sm text-brume">
-          Le globe 3D nécessite l&apos;accélération graphique du navigateur.
+      {/* Lueur d'attente pendant le chargement des textures */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-1000 ${pret ? 'opacity-0' : 'opacity-100'}`}
+        style={{
+          background: `radial-gradient(circle at ${50 + decalage.x * 100}% ${50 + decalage.y * 100}%, rgb(40 100 200 / 0.22), transparent 45%)`,
+        }}
+      />
+      <canvas
+        ref={canvas}
+        onPointerDown={(e) => {
+          appui.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const a = appui.current;
+          appui.current = null;
+          if (!a || !rappelPoint.current || !scene.current) return;
+          if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 6) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          const i = scene.current.pointSous(
+            e.clientX - r.left,
+            e.clientY - r.top,
+          );
+          if (i >= 0) rappelPoint.current(i);
+        }}
+        className={`globe-canvas absolute inset-0 block h-full w-full ${interactif ? 'cursor-grab touch-none active:cursor-grabbing' : 'touch-pan-y'} ${pret ? 'globe-pret' : ''}`}
+      />
+
+      {/* Points */}
+      <div className="pointer-events-none absolute inset-0">
+        {marqueurs.map((m) => {
+          const contenu = (
+            <>
+              {m.image ? (
+                <img
+                  src={m.image}
+                  alt=""
+                  decoding="async"
+                  draggable={false}
+                  className="marqueur-photo"
+                />
+              ) : (
+                <>
+                  <span className="marqueur-halo" />
+                  <span className="marqueur-onde" />
+                  <span className="marqueur-coeur" />
+                </>
+              )}
+              {m.titre && (
+                <span className="marqueur-bulle verre-fonce">
+                  <span className="font-medium text-texte">{m.titre}</span>
+                  {m.detail && (
+                    <span className="block text-[13px] text-brume">
+                      {m.detail}
+                    </span>
+                  )}
+                </span>
+              )}
+            </>
+          );
+          const classes = `marqueur marqueur-${m.couleur ?? 'blanc'} marqueur-${m.taille ?? 'moyen'}${m.image ? ' marqueur-avec-photo' : ''}${m.discret ? ' marqueur-discret' : ''}`;
+          const ref = (el: HTMLElement | null) => {
+            if (el) elements.current.set(m.id, el);
+            else elements.current.delete(m.id);
+          };
+          return m.href ? (
+            <Link
+              key={m.id}
+              ref={ref}
+              href={m.href}
+              className={classes}
+              aria-label={[m.titre, m.detail].filter(Boolean).join(', ')}
+            >
+              {contenu}
+            </Link>
+          ) : onMarqueur ? (
+            <button
+              key={m.id}
+              ref={ref}
+              type="button"
+              className={`${classes} cursor-pointer`}
+              aria-label={[m.titre, m.detail].filter(Boolean).join(', ')}
+              onClick={() => onMarqueur(m.id)}
+            >
+              {contenu}
+            </button>
+          ) : (
+            <span
+              key={m.id}
+              ref={ref}
+              className={classes}
+              tabIndex={m.titre ? 0 : undefined}
+              aria-label={m.titre}
+            >
+              {contenu}
+            </span>
+          );
+        })}
+
+        {etiquette && (
+          <div ref={elEtiquette} className="etiquette-globe">
+            {etiquette.href ? (
+              <Link href={etiquette.href} className="pointer-events-auto">
+                {contenuEtiquette}
+              </Link>
+            ) : (
+              contenuEtiquette
+            )}
+          </div>
+        )}
+      </div>
+
+      {commandes && pret && (
+        <div className="absolute right-5 bottom-5 z-10 flex flex-col overflow-hidden rounded-full verre-fonce">
+          <BoutonCommande
+            libelle="Zoomer"
+            onClick={() => scene.current?.zoomer(0.8)}
+          >
+            +
+          </BoutonCommande>
+          <BoutonCommande
+            libelle="Dézoomer"
+            onClick={() => scene.current?.zoomer(1.25)}
+          >
+            −
+          </BoutonCommande>
+          <BoutonCommande
+            libelle="Recentrer"
+            onClick={() =>
+              scene.current?.volerVers(vue.lat, vue.lng, vue.distance)
+            }
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+            </svg>
+          </BoutonCommande>
+        </div>
+      )}
+
+      {pret && afficherIndice && (
+        <p
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-6 left-1/2 hidden -translate-x-1/2 rounded-full px-4 whitespace-nowrap lg:block py-2 text-[13px] tracking-wide text-brume transition-opacity duration-700 verre-fonce ${indice ? 'opacity-100' : 'opacity-0'}`}
+          style={{ marginLeft: `${decalage.x * 100}%` }}
+        >
+          Glissez pour faire tourner la Terre · pincez pour zoomer
         </p>
       )}
-      {etiquettes.map((e, i) => (
-        <div
-          key={e.pays}
-          ref={(d) => {
-            refsEtiquettes.current[i] = d;
-          }}
-          className="pointer-events-none absolute top-0 left-0 flex items-center gap-2 rounded-full border border-bord bg-nuit/85 px-3 py-1.5 text-sm whitespace-nowrap opacity-0 backdrop-blur transition-opacity duration-500"
-        >
-          <span className="h-2 w-2 rounded-full bg-lueur shadow-[0_0_10px_var(--color-lueur)]" />
-          <span className="font-medium">{e.titre}</span>
-          <span className="text-brume">{e.sousTitre}</span>
+
+      {erreur && (
+        // Sans WebGL : la vraie texture de la Terre sur une sphère en CSS,
+        // qui tourne doucement, pour garder continents et nuages visibles
+        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+          <div
+            className="globe-secours relative aspect-square w-[min(46%,60vh)] overflow-hidden rounded-full"
+            style={{
+              marginLeft: `${decalage.x * 100}%`,
+              backgroundImage: `url(${TEXTURE_SECOURS})`,
+            }}
+          >
+            <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_32%_30%,transparent_35%,rgb(0_0_0/0.55)_75%,rgb(0_0_0/0.85)_100%)]" />
+          </div>
         </div>
-      ))}
+      )}
     </div>
+  );
+}
+
+/** Texture affichée si la 3D est indisponible. */
+const TEXTURE_SECOURS = '/textures/terre-jour.jpg';
+
+function BoutonCommande({
+  libelle,
+  onClick,
+  children,
+}: {
+  libelle: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={libelle}
+      title={libelle}
+      onClick={onClick}
+      className="grid h-10 w-10 place-items-center text-lg text-texte/80 transition-colors hover:bg-white/10 hover:text-texte"
+    >
+      {children}
+    </button>
+  );
+}
+
+function IconeFeuille() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[18px] w-[18px]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14Z" />
+      <path d="M5 19 13 11" />
+    </svg>
   );
 }

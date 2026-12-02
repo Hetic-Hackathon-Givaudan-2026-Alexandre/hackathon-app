@@ -3,7 +3,12 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import CourbeLumineuse from '@/app/components/CourbeLumineuse';
-import { Etoile, Fleche, PastilleDecision } from '@/app/components/Decision';
+import {
+  Etoile,
+  Fleche,
+  InfoScore,
+  PastilleDecision,
+} from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
 import { StatutLancement } from '@/app/components/Lancer';
 import { type Conseil, useAvis } from '@/lib/avis';
@@ -269,7 +274,12 @@ function CarteSuivie({
         <dl className="mt-5 grid grid-cols-2 gap-y-4 sm:grid-cols-4">
           {chiffres.map(([nom, valeur, unite, cls], i) => (
             <div key={nom} className={i ? 'ti-sep' : ''}>
-              <dt className="text-[12px] text-texte/55">{nom}</dt>
+              <dt className="flex items-center gap-1.5 text-[12px] text-texte/55">
+                {nom}
+                {i === 0 && (
+                  <InfoScore className="[&_[role=tooltip]]:right-auto [&_[role=tooltip]]:left-0" />
+                )}
+              </dt>
               <dd
                 className={`mt-1 text-[22px] leading-none font-light tabular-nums ${cls ?? ''}`}
               >

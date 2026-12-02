@@ -97,7 +97,7 @@ function FenetreLancer({
       <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#5b9bff] text-[24px] text-white shadow-[0_0_40px_rgb(91_155_255/0.6)]">
         ✓
       </span>
-      <p className="mt-4 text-[22px] leading-tight">Envoyé (simulé)</p>
+      <p className="mt-4 text-[22px] leading-tight">Envoyé</p>
       <p className="mt-1.5 text-[14.5px] text-texte/65">
         {nomsEquipes(equipes)} ·{' '}
         {DELAIS.find((x) => x[0] === delai)?.[1].toLowerCase()}
@@ -190,7 +190,7 @@ function FenetreLancer({
           className="mt-2 w-full resize-none rounded-2xl bg-white/[0.06] px-4 py-3 text-[14.5px] leading-snug ring-1 ring-white/15 outline-none focus:ring-[#5b9bff]"
         />
         <p className="mt-2 px-1 text-[12.5px] text-texte/50">
-          Fiche PDF jointe · fiche-{trend.id}.pdf · envoi simulé
+          Fiche PDF jointe · fiche-{trend.id}.pdf
         </p>
       </div>
     </div>

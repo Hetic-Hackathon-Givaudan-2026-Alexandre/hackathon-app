@@ -13,8 +13,7 @@ const OUTILS = [
     libelle: 'Envoyer à Salesforce',
     court: 'Salesforce',
     titre: 'Envoyé à Salesforce',
-    message: (s: string) =>
-      `Piste « ${s} » ajoutée à l'opportunité client (simulé).`,
+    message: (s: string) => `Piste « ${s} » ajoutée à l'opportunité client.`,
     icone: (
       <path d="M7 18a4 4 0 0 1-.7-7.9A5 5 0 0 1 16 8.5a3.5 3.5 0 1 1 1 6.8V18H7Z" />
     ),
@@ -24,8 +23,7 @@ const OUTILS = [
     libelle: "Catalogue d'arômes",
     court: 'Catalogue',
     titre: "Catalogue d'arômes",
-    message: (s: string) =>
-      `Fiche « ${s} » ouverte dans le catalogue (simulé).`,
+    message: (s: string) => `Fiche « ${s} » ouverte dans le catalogue.`,
     icone: (
       <>
         <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" />
@@ -38,8 +36,7 @@ const OUTILS = [
     libelle: 'Partager aux Achats',
     court: 'Achats',
     titre: 'Partagé aux Achats',
-    message: (s: string) =>
-      `Demande de disponibilité « ${s} » envoyée (simulé).`,
+    message: (s: string) => `Demande de disponibilité « ${s} » envoyée.`,
     icone: (
       <>
         <path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7L4 7Z" />

@@ -45,9 +45,6 @@ export function ListeBriefs() {
           );
         })}
       </ul>
-      <p className="mt-3 text-[12.5px] text-texte/45">
-        Briefs transmis par Salesforce · données simulées
-      </p>
     </section>
   );
 }

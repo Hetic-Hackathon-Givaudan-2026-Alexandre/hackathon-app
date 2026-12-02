@@ -80,7 +80,7 @@ export default function MonAvis({
             noter(trendId, note.trim());
             notifier({
               titre: 'Avis partagé',
-              detail: `Votre avis sur ${nom} est envoyé à l’équipe (simulé).`,
+              detail: `Votre avis sur ${nom} est envoyé à l’équipe.`,
             });
           }}
         >

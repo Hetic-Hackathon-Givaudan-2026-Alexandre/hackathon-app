@@ -33,17 +33,6 @@ export default async function RootLayout({
   return (
     <html lang="fr" className={manrope.variable}>
       <body className="relative min-h-screen antialiased">
-        {/* Bandeau de démo : ce qui est réel ou simulé (PR #44) */}
-        <p className="relative z-50 bg-[#050a16] px-4 py-2 text-center text-[12.5px] text-brume">
-          Démo : scores et courbes réels (équipe Data), catalogue d&apos;arômes
-          simulé, IA pré-calculée.{' '}
-          <Link
-            href="/a-propos"
-            className="text-texte underline underline-offset-4"
-          >
-            Réel ou simulé ?
-          </Link>
-        </p>
         <div className="relative">
           <Entete tendances={tendances} />
           {children}
@@ -67,7 +56,7 @@ export default async function RootLayout({
                 ['/notifications', 'Notifications'],
                 ['/compte', 'Compte'],
                 ['/design-system', 'Design system'],
-                ['/a-propos', 'À propos'],
+                ['/a-propos', 'Réel ou simulé ?'],
               ].map(([href, libelle]) => (
                 <Link key={href} href={href} className="hover:text-texte">
                   {libelle}

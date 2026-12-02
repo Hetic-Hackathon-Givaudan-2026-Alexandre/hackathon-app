@@ -139,7 +139,7 @@ export function construireActu(
         chiffre: `${prochain.probabilite} %`,
         paragraphes: [
           `${t.nom} est déjà installé en ${t.pays.slice(0, 3).map(nomPays).join(', ')}. Le schéma se répète : le signal naît sur les plateformes, puis l’adoption suit pays par pays.`,
-          `Probabilité estimée d’adoption en ${nomPays(prochain.pays)} : ${prochain.probabilite} %. Estimation simulée, à partir des pays voisins et des tendances proches.`,
+          `Probabilité estimée d’adoption en ${nomPays(prochain.pays)} : ${prochain.probabilite} %. Estimation à partir des pays voisins et des tendances proches.`,
         ],
       });
     const paire = combo ? [t.id, combo.partenaire.id].sort().join('+') : '';

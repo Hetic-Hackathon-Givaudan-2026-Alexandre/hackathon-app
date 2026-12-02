@@ -19,6 +19,6 @@ Deux lignes par soir : ce qui a bloqué, ce qui a été fait, ce qu'on ferait au
 
 - **Fait :** révision G16 de l'équipe Product intégrée (la décision d'abord, une action principale « Lancer avec les équipes », cartes du feed, Mes briefs, notifications, compte, design system).
 - **Bloqué :** la Product a livré la version compilée du site (un seul `app.js`) et non le code source : sa révision a été reportée à la main dans les composants Next.js.
-- **Gardé côté Tech :** les mentions réel / simulé (source des données, audience et prix simulés, avis de l'équipe Data) et le bouton PDF, absents de la maquette.
+- **Gardé côté Tech :** la source des données sur chaque fiche, l'avis de l'équipe Data et le bouton PDF, absents de la maquette.
 - **Autrement :** demander le code source (patch ou branche) à chaque livraison de design.
-- **Données :** le site affiche désormais les 35 tendances de l'API Data (au lieu de 7 réelles et 31 simulées) : script `db/init/007-tendances-api-data.sql`, joué dans Neon. Photos des nouvelles tendances dérivées des visuels design.
+- **Données :** le site affiche désormais les 35 tendances de l'API Data (au lieu de 7 réelles et 31 simulées) : script `db/init/007-tendances-api-data.sql`, joué dans Neon. Photos des nouvelles tendances dérivées des visuels design ; bandeau « Démo » retiré (la page « Réel ou simulé ? » reste dans le pied de page), « i » sur le score, globe en simple décor sur téléphone.

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CourbeLumineuse from '@/app/components/CourbeLumineuse';
-import { BlocReponse } from '@/app/components/Decision';
+import { BlocReponse, InfoScore } from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
 import { IconeChevronG } from '@/app/components/icones';
 import type { Proposition } from '@/lib/catalogue';
@@ -83,7 +83,9 @@ export function HeroDecision({
           <p className="text-[34px] leading-none font-light tabular-nums">
             {trend.score}
           </p>
-          <p className="mt-1 text-[12px] text-texte/55">score /100</p>
+          <p className="mt-1 flex items-center justify-end gap-1.5 text-[12px] text-texte/55">
+            score /100 <InfoScore />
+          </p>
         </div>
       </div>
       {date && (
@@ -322,7 +324,7 @@ export function ReponsePrix({
             ? 'Prix en baisse : bon moment pour acheter'
             : 'Prix stable : pas d’urgence'
       }
-      texte={`${format(stats.actuel)} aujourd’hui, ${signe(k)} sur 12 mois, volatilité ${stats.volatilite[0].toLowerCase()} (prix simulés).`}
+      texte={`${format(stats.actuel)} aujourd’hui, ${signe(k)} sur 12 mois, volatilité ${stats.volatilite[0].toLowerCase()}.`}
     />
   );
 }
@@ -454,7 +456,7 @@ export function Diffusion({
             ? `Née en ${nomPays(e[0].pays)}, ${moisCourt(e[0].mois).toLowerCase()}`
             : 'Origine à compléter'
         }
-        texte={`${e.length} pays touchés (diffusion simulée). Aujourd’hui : ${CYCLE[etapeCycle(trend)].toLowerCase()}.`}
+        texte={`${e.length} pays touchés. Aujourd’hui : ${CYCLE[etapeCycle(trend)].toLowerCase()}.`}
         faits={[
           ['Origine', e[0] ? nomPays(e[0].pays) : '—'],
           ['Pays touchés', String(e.length)],

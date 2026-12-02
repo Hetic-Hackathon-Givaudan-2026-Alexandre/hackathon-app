@@ -15,7 +15,7 @@ Parcours de `docs/demo/script-de-demo.md` : demande client « boisson aux agrume
 
 ## 2. Arbitrages (4 min)
 
-- **Fait :** parcours complet en ligne ; données réelles pour 7 tendances via l'API Data ; source visible sur chaque fiche ; recommandation d'arôme de l'équipe Data.
+- **Fait :** parcours complet en ligne ; données réelles pour les 35 tendances de l'API Data (plus de tendances simulées) ; source visible sur chaque fiche ; recommandation d'arôme de l'équipe Data.
 - **Sacrifié, et pourquoi :**
   - IA en direct en ligne → pas de GPU gratuit ; textes pré-calculés (ADR 0010).
   - Comptes utilisateurs → favoris dans le navigateur, profil de démo.

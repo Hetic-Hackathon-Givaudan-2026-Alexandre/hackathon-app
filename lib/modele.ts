@@ -30,6 +30,8 @@ export interface Trend {
   sources: string[];
   /** Date de la collecte Data (AAAA-MM-JJ) */
   maj_data: string | null;
+  /** Croissance de l'intérêt sur 12 mois en %, toutes sources (équipe Data) */
+  croissance_12m: number | null;
   /** D'où vient l'affichage : API Data en direct, base (cache) ou simulé */
   source: 'api' | 'cache' | 'simule';
 }
@@ -73,9 +75,16 @@ export function moisCourbe(i: number) {
 
 /** Variation de l'intérêt sur 12 mois, en %. */
 export function variation12Mois(trend: Trend) {
+  // Même formule que l'équipe Data (collect_trends.py) : moyenne des 3
+  // derniers mois contre les 3 mêmes mois un an plus tôt, plancher à 5
+  // pour qu'une courbe partie de 0 ne donne pas +9 900 %
+  if (trend.croissance_12m !== null && trend.croissance_12m !== undefined)
+    return trend.croissance_12m;
   const c = trend.courbe;
-  const avant = Math.max(c[c.length - 13], 1);
-  return Math.round(((c[c.length - 1] - avant) / avant) * 100);
+  const moyenne = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length;
+  const recent = moyenne(c.slice(-3));
+  const avant = moyenne(c.slice(-15, -12));
+  return Math.round(((recent - avant) / Math.max(avant, 5)) * 100);
 }
 
 /**

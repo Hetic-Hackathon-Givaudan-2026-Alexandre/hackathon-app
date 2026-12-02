@@ -8,12 +8,12 @@ Prototype d'un outil qui repère les signaux faibles (réseaux sociaux, recherch
 
 ## Ce qui est réel, ce qui est simulé
 
-| Donnée                                                                                                                                         | Statut                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Score, sous-scores, courbe, confiance et sources de 7 tendances (yuzu, matcha, ube, sérum aux peptides, pistache, kombucha, chocolat de Dubaï) | **Réel** : API de l'équipe Data (Google Trends France, Wikipedia, Google News)                       |
-| 31 autres tendances                                                                                                                            | **Simulé** (`db/init/002-seed.sql`, colonne `simule`)                                                |
-| Catalogue d'arômes (prix, disponibilité, délais)                                                                                               | **Simulé**                                                                                           |
-| Explications et recommandations                                                                                                                | **IA** : pré-calculées par l'équipe Data (qwen2.5:7b), jamais appelées en direct en ligne (ADR 0010) |
+| Donnée                                                            | Statut                                                                                                          |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Score, sous-scores, courbe, confiance et sources des 35 tendances | **Réel** : API de l'équipe Data (Google Trends France, Wikipedia, Google News), en direct avec la base en cache |
+| Pays, notes, descriptions et photos des tendances                 | **Simulé** côté site (`db/init/007-tendances-api-data.sql`)                                                     |
+| Catalogue d'arômes (prix, disponibilité, délais)                  | **Simulé**                                                                                                      |
+| Explications et recommandations                                   | **IA** : pré-calculées par l'équipe Data (qwen2.5:7b), jamais appelées en direct en ligne (ADR 0010)            |
 
 Le détail est aussi sur la page `/a-propos` du site.
 

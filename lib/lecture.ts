@@ -1,5 +1,5 @@
 import { direction, etapeCycle } from '@/lib/indicateurs';
-import { etat, type Trend, variation12Mois } from '@/lib/modele';
+import { ETATS, etat, type Trend, variation12Mois } from '@/lib/modele';
 
 /**
  * Notre lecture d'une tendance : l'opportunité vue par Trend Intelligence,
@@ -71,5 +71,28 @@ export function lire(trend: Trend, recommandation?: string | null): Lecture {
     position,
     fenetre: [0.22, 0.62],
     parData,
+  };
+}
+
+/** La même pastille partout : verdict du score et décision courte. */
+export const TONS: Record<Opportunite, { cls: string; court: string }> = {
+  favorable: { cls: 'ti-ton-ok', court: 'À lancer' },
+  'a-confirmer': { cls: 'ti-ton-att', court: 'À confirmer' },
+  passee: { cls: 'ti-ton-non', court: 'Ne pas lancer' },
+};
+
+export const ORDRE_OPPORTUNITE: Record<Opportunite, number> = {
+  favorable: 0,
+  'a-confirmer': 1,
+  passee: 2,
+};
+
+export function decision(trend: Trend, recommandation?: string | null) {
+  const l = lire(trend, recommandation);
+  return {
+    ...l,
+    verdict: ETATS[etat(trend.score)],
+    titre: OPPORTUNITES[l.opportunite].titre,
+    ton: TONS[l.opportunite],
   };
 }

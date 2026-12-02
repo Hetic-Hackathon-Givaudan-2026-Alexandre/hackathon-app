@@ -2,12 +2,18 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { BRIEFS, statutBrief } from '@/lib/briefs';
+import { useLancements } from '@/lib/lancements';
 import { useSuivies } from '@/lib/suivi';
 
-/** Menu en pilule des maquettes : Explorer, Mes tendances, Recherche. */
+/** Menu en pilule : Explorer, Mes tendances, Mes briefs (à traiter). */
 export default function Navigation() {
   const chemin = usePathname();
   const { ids } = useSuivies();
+  const lancements = useLancements();
+  const aTraiter = BRIEFS.filter(
+    (b) => statutBrief(b, lancements) === 'À traiter',
+  ).length;
   const liens = [
     {
       href: '/',
@@ -22,7 +28,8 @@ export default function Navigation() {
     },
     {
       href: '/recherche',
-      libelle: 'Recherche',
+      libelle: 'Mes briefs',
+      compte: aTraiter,
       actif: chemin === '/recherche',
     },
   ];

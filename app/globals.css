@@ -871,3 +871,527 @@ a:hover > .etiquette-bulle {
     0 0 0 3px rgb(140 194 255 / 0.9),
     0 0 24px rgb(63 140 255 / 0.9);
 }
+
+/* ------------------------------------------------------------------ */
+/* Révision G16 (Product) : la décision d'abord, une action principale  */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --ds-ligne: rgb(255 255 255 / 0.1);
+  --ds-texte: #f4f6fa;
+  --ds-texte-2: rgb(244 246 250 / 0.65);
+  --ds-texte-3: rgb(244 246 250 / 0.5);
+  --ds-r-m: 1.25rem;
+}
+
+html {
+  overflow-x: clip;
+  scroll-behavior: smooth;
+}
+select option {
+  background: #0b1222;
+  color: #f4f6fa;
+}
+.defile > * {
+  flex-shrink: 0;
+}
+
+/* Typographie et briques du design system (page /design-system) */
+.ds-display {
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.ds-h1 {
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+.ds-h2 {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.ds-h3 {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.ds-corps {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ds-petit {
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.ds-micro {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ds-texte-3);
+}
+@media (width >= 40rem) {
+  .ds-h1 {
+    font-size: 52px;
+  }
+}
+@media (width < 40rem) {
+  .ds-display {
+    font-size: 38px;
+  }
+}
+.ds-carte {
+  border-radius: var(--ds-r-m);
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.045),
+    rgb(255 255 255 / 0.015)
+  );
+  box-shadow: inset 0 0 0 1px var(--ds-ligne);
+}
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.75rem 1.4rem;
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+.ds-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+/* Le seul bouton bleu de l'écran : l'action qui fait avancer */
+.ds-btn-primaire,
+.ti-cta {
+  color: #fff;
+  background: linear-gradient(155deg, #5b9bff 0%, #2f6be0 55%, #1d4fb8 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    0 12px 32px -10px rgb(63 140 255 / 0.85);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.ds-btn-primaire:hover,
+.ti-cta:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    0 16px 40px -10px rgb(63 140 255 / 0.95);
+}
+.ds-btn-blanc {
+  background: #fff;
+  color: var(--color-espace);
+}
+.ds-btn-blanc:hover {
+  background: rgb(255 255 255 / 0.9);
+}
+.ds-btn-ghost {
+  color: var(--ds-texte);
+  font-weight: 400;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.ds-btn-ghost:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+.ds-etapes {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ds-etapes li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 13.5px;
+  color: var(--ds-texte-2);
+}
+.ds-etapes li > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 1.6rem;
+  width: 1.6rem;
+  border-radius: 999px;
+  background: rgb(91 155 255 / 0.18);
+  color: #bcd5ff;
+  font-size: 12.5px;
+}
+.ds-etapes-grand {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-etapes-grand li {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1.1rem;
+  border-radius: var(--ds-r-m);
+  background: rgb(255 255 255 / 0.03);
+  box-shadow: inset 0 0 0 1px var(--ds-ligne);
+}
+.ds-etapes-grand li b {
+  font-weight: 500;
+  font-size: 18px;
+  color: var(--ds-texte);
+}
+.ds-etapes-grand li i {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--ds-texte-3);
+}
+@media (width >= 48rem) {
+  .ds-etapes-grand {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (width < 40rem) {
+  .ds-etapes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Trois couleurs de décision : à lancer, à confirmer, ne pas lancer */
+.ti-ton-ok {
+  --ton: #7fb3ff;
+}
+.ti-ton-att {
+  --ton: #f3c98b;
+}
+.ti-ton-non {
+  --ton: #f2a39b;
+}
+.ti-decision {
+  background: color-mix(in oklab, var(--ton) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ton) 35%, transparent);
+}
+.ti-pastille {
+  background: color-mix(in oklab, var(--ton) 16%, #03060d);
+  color: var(--ton);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ton) 40%, transparent);
+}
+.ti-ton-txt {
+  color: var(--ton);
+}
+.ti-point {
+  background: var(--ton);
+  box-shadow: 0 0 8px var(--ton);
+}
+
+/* Accueil : flèche vers le feed, fondu entre le globe et le feed */
+.ti-defiler span {
+  animation: ti-flotte 2.4s ease-in-out infinite;
+}
+@keyframes ti-flotte {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+.ti-feed::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: 340px;
+  background: linear-gradient(
+    180deg,
+    #020409 0%,
+    rgb(2 4 9 / 0.85) 35%,
+    rgb(2 4 9 / 0) 100%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+.ti-accord {
+  background:
+    radial-gradient(90% 80% at 0% 0%, rgb(90 204 255 / 0.18), transparent 60%),
+    radial-gradient(
+      70% 70% at 100% 100%,
+      rgb(63 140 255 / 0.22),
+      transparent 65%
+    ),
+    linear-gradient(160deg, #0d1a2e, #070c17);
+}
+.ti-voile {
+  background: linear-gradient(
+    180deg,
+    rgb(3 6 13 / 0.35) 0%,
+    rgb(3 6 13 / 0) 22%,
+    rgb(3 6 13 / 0.1) 42%,
+    rgb(3 6 13 / 0.82) 66%,
+    #03060d 100%
+  );
+}
+@media (width >= 40rem) {
+  .ti-sep {
+    padding-left: 1rem;
+    border-left: 1px solid rgb(255 255 255 / 0.1);
+  }
+}
+.ti-briefs form {
+  margin-inline: auto;
+}
+.ti-seg-on {
+  background: #fff !important;
+  color: #020409 !important;
+}
+
+/* Fiche : carte décision, chiffres clés, blocs réponse */
+.ti-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  padding: 1.4rem 1.4rem 1.3rem;
+  box-shadow:
+    inset 0 0 0 1px var(--h-ligne),
+    0 30px 70px -40px var(--h-ombre);
+}
+.ti-hero-ok {
+  --h: #5b9bff;
+  --h-ligne: rgb(91 155 255 / 0.4);
+  --h-ombre: rgb(63 140 255 / 0.7);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      rgb(91 155 255 / 0.32),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #10203f, #0a1222);
+}
+.ti-hero-att {
+  --h: #f3c98b;
+  --h-ligne: rgb(243 201 139 / 0.35);
+  --h-ombre: rgb(243 201 139 / 0.35);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      rgb(243 201 139 / 0.2),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #1f1a14, #0d0f16);
+}
+.ti-hero-non {
+  --h: #f2a39b;
+  --h-ligne: rgb(242 163 155 / 0.35);
+  --h-ombre: rgb(242 163 155 / 0.3);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      rgb(242 163 155 / 0.18),
+      transparent 60%
+    ),
+    linear-gradient(160deg, #20151a, #0d0f16);
+}
+.ti-hero-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 12.5px;
+  color: var(--h);
+}
+.ti-hero-lab::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--h);
+  box-shadow: 0 0 10px var(--h);
+}
+.ti-kpi {
+  display: block;
+  text-align: left;
+  min-width: 0;
+  border-radius: 1.25rem;
+  padding: 1rem 1.1rem;
+  background: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.05),
+    rgb(255 255 255 / 0.018)
+  );
+  box-shadow: inset 0 0 0 1px var(--ds-ligne);
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.ti-kpi:hover {
+  background: rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+.ti-kpi-ok > span:nth-child(2) {
+  color: #9cc4ff;
+}
+.ti-kpi-non > span:nth-child(2) {
+  color: #f2a39b;
+}
+.ti-faits {
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  padding-top: 1rem;
+}
+.ti-faits > div + div {
+  border-left: 1px solid rgb(255 255 255 / 0.18);
+  padding-left: 1rem;
+}
+
+/* Barre d'action collée en bas du panneau de la fiche */
+.ti-barre {
+  position: sticky;
+  bottom: -1.25rem;
+  z-index: 20;
+  margin: auto -1.25rem -1.25rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: linear-gradient(
+    180deg,
+    rgb(10 15 27 / 0.82),
+    rgb(7 11 20 / 0.97)
+  );
+  backdrop-filter: blur(14px);
+  border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+@media (width < 64rem) {
+  .ti-barre {
+    bottom: 5.25rem;
+    margin: 1rem -1.25rem 0;
+    border-radius: 1.25rem;
+  }
+  .defile:has(> .ti-barre) {
+    overflow: visible !important;
+  }
+}
+@media (width < 40rem) {
+  .ti-barre .ti-info {
+    display: none;
+  }
+  .ti-barre button {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* Fiche précédente / suivante, centrées sous le panneau */
+.ti-cargrp {
+  position: absolute;
+  bottom: 20px;
+  left: calc(48px + 300px);
+  z-index: 31;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  transform: translateX(-50%);
+}
+@media (width >= 64rem) {
+  .ti-cargrp {
+    display: flex;
+  }
+}
+@media (width >= 80rem) {
+  .ti-cargrp {
+    left: calc(48px + 330px);
+  }
+}
+@media (width >= 96rem) {
+  .ti-cargrp {
+    left: calc(48px + 350px);
+  }
+}
+.ti-car {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 48px;
+  width: 48px;
+  border-radius: 999px;
+  color: #f4f6fa;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, rgb(34 42 58 / 0.92), rgb(14 18 28 / 0.95))
+      padding-box,
+    linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.32),
+        rgb(255 255 255 / 0.06) 60%,
+        rgb(110 170 255 / 0.3)
+      )
+      border-box;
+  box-shadow: 0 10px 26px -10px rgb(0 0 0 / 0.9);
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+.ti-car:hover,
+.ti-car:focus-visible {
+  background: #fff;
+  color: #020409;
+  transform: scale(1.06);
+  outline: none;
+}
+.ti-car-tip {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+  padding: 6px 16px 6px 6px;
+  border-radius: 16px;
+  text-align: left;
+  color: #f4f6fa;
+  background: linear-gradient(
+    180deg,
+    rgb(34 42 58 / 0.96),
+    rgb(14 18 28 / 0.98)
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 16px 36px -12px #000;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+.ti-car-d .ti-car-tip {
+  left: calc(100% + 12px);
+  transform: translate(-4px, -50%);
+}
+.ti-car-g .ti-car-tip {
+  right: calc(100% + 12px);
+  transform: translate(4px, -50%);
+}
+.ti-car:hover .ti-car-tip,
+.ti-car:focus-visible .ti-car-tip {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.ti-car-cpt {
+  min-width: 64px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le globe de la fiche se fond dans le fond, sans coupure */
+.fiche-globe > div:first-child canvas {
+  mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ti-defiler span {
+    animation: none;
+  }
+}

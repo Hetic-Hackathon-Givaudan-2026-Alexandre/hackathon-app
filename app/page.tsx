@@ -12,7 +12,7 @@ export default async function Accueil() {
   const analyses = await avisParTendance(trends);
   return (
     <main>
-      <HeroGlobe trends={trends} />
+      <HeroGlobe trends={trends} avis={analyses} />
       <FeedPins trends={trends} analyses={analyses} />
     </main>
   );

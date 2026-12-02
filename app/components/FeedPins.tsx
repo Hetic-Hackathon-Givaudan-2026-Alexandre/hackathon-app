@@ -1,9 +1,10 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { Etoile, Fleche, PastilleDecision } from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
 import Liseuse from '@/app/components/Liseuse';
-import { IconeLien, IconeRepere } from '@/app/components/icones';
 import {
   type Article,
   construireActu,
@@ -14,26 +15,12 @@ import { type Trend } from '@/lib/modele';
 import { photo } from '@/lib/photos';
 
 type Filtre = 'tout' | Rubrique;
-
-/** Hauteurs variées, stables d'une visite à l'autre (effet Pinterest). */
-const HAUTEURS = [
-  'h-64 sm:h-72',
-  'h-72 sm:h-96',
-  'h-64 sm:h-80',
-  'h-80 sm:h-[26rem]',
-  'h-72 sm:h-80',
-  'h-80 sm:h-[28rem]',
-];
-function hauteur(id: string) {
-  let h = 0;
-  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return HAUTEURS[h % HAUTEURS.length];
-}
+type Avis = Record<string, { recommandation: string; explication: string }>;
 
 /**
- * Le feed « Ce qui monte », en mur d'épingles : les tendances en hausse,
- * les associations proposées et les prochains marchés. Un clic ouvre
- * l'analyse complète.
+ * Le feed « Ce qui monte » : les tendances en hausse, les accords proposés
+ * et les prochains marchés, en cartes de même taille. La photo ouvre
+ * l'analyse ; « Voir la fiche » et l'étoile sont les deux actions.
  */
 export default function FeedPins({
   trends,
@@ -41,7 +28,7 @@ export default function FeedPins({
   titre = true,
 }: {
   trends: Trend[];
-  analyses: Record<string, { recommandation: string; explication: string }>;
+  analyses: Avis;
   titre?: boolean;
 }) {
   const [filtre, setFiltre] = useState<Filtre>('tout');
@@ -57,21 +44,15 @@ export default function FeedPins({
   return (
     <section
       aria-labelledby="feed"
-      className="relative mx-auto max-w-[1680px] px-4 pt-6 pb-14 sm:px-6 lg:px-16"
+      className="ti-feed relative mx-auto max-w-[1680px] px-4 pt-10 pb-14 sm:px-6 lg:px-16"
     >
       {titre && (
-        <>
-          <p className="pastille text-texte/90">Le feed</p>
-          <h2
-            id="feed"
-            className="mt-4 text-[30px] leading-none sm:text-[40px]"
-          >
-            Ce qui <span className="accent">monte</span>
-          </h2>
-          <p className="mt-3 text-[16px] text-brume">
-            Les insights du jour, ce qui monte, et les créations à imaginer.
-          </p>
-        </>
+        <h2
+          id="feed"
+          className="scroll-mt-24 text-[30px] leading-none sm:text-[40px]"
+        >
+          Ce qui <span className="accent">monte</span>
+        </h2>
       )}
 
       <div
@@ -96,15 +77,18 @@ export default function FeedPins({
         ))}
       </div>
 
-      {/* Mur d'épingles : colonnes CSS, chaque carte garde sa hauteur */}
-      <ul className="mt-5 columns-2 gap-3 sm:gap-4 md:columns-3 xl:columns-4 2xl:columns-5">
+      <ul className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {visibles.map((a, i) => (
           <li
             key={a.id}
-            className="mb-3 break-inside-avoid monte sm:mb-4"
+            className="monte"
             style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}
           >
-            <Epingle article={a} ouvrir={setOuvert} />
+            <CarteFeed
+              article={a}
+              ouvrir={setOuvert}
+              recommandation={analyses[a.trend.id]?.recommandation}
+            />
           </li>
         ))}
       </ul>
@@ -114,144 +98,125 @@ export default function FeedPins({
   );
 }
 
-function Epingle({
+function Photo({ t, className }: { t: Trend; className: string }) {
+  const src = photo(t.id);
+  return src ? (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className={className}
+    />
+  ) : (
+    <Illustration
+      id={t.id}
+      nom={t.nom}
+      className={`${className} rounded-none!`}
+    />
+  );
+}
+
+/** Carte du feed : même taille pour une tendance, un accord ou un marché. */
+function CarteFeed({
   article: a,
   ouvrir,
+  recommandation,
 }: {
   article: Article;
   ouvrir: (a: Article) => void;
+  recommandation?: string;
 }) {
-  // Association : deux photos côte à côte
-  if (a.rubrique === 'innovation' && a.partenaire)
-    return (
-      <button
-        type="button"
-        onClick={() => ouvrir(a)}
-        className="carte-photo group block w-full overflow-hidden rounded-[1.4rem] bg-[#0b1222] text-left"
-      >
-        <span className="relative grid h-44 grid-cols-2 sm:h-52">
-          {[a.trend, a.partenaire].map((t) => (
-            <span key={t.id} className="relative overflow-hidden">
-              <img
-                src={photo(t.id) ?? ''}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-              />
-            </span>
-          ))}
-          <span className="absolute top-1/2 left-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-espace shadow-[0_0_24px_rgb(63_140_255/0.8)]">
-            <IconeLien className="h-5 w-5" />
-          </span>
-          <span className="absolute top-2.5 left-2.5 pastille text-[12px] text-white">
-            À associer
-          </span>
-        </span>
-        <span className="block p-4">
-          <span className="block text-[13px] text-lueur">
-            {a.trend.nom} × {a.partenaire.nom}
-          </span>
-          <span className="mt-1 block text-[15px] leading-snug font-medium sm:text-[16px]">
-            {a.chapo.split(' : ')[0]}
-          </span>
-          <span className="mt-1.5 line-clamp-2 block text-[13.5px] leading-snug text-texte/75">
-            {a.chapo.split(' : ').slice(1).join(' : ')}
-          </span>
-        </span>
-      </button>
-    );
-
-  // Depuis hier : épingle courte, vignette + mouvement du score
-  if (a.rubrique === 'hier') {
-    const baisse = a.chiffre?.startsWith('−');
-    return (
-      <button
-        type="button"
-        onClick={() => ouvrir(a)}
-        className="verre carte-photo block w-full p-4 text-left"
-      >
-        <span className="flex items-center justify-between gap-2 text-[12.5px] text-brume">
-          <span>Depuis hier</span>
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[13px] tabular-nums ${baisse ? 'bg-alerte/15 text-alerte' : 'bg-lueur/15 text-lueur'}`}
-          >
-            {a.chiffre}
-          </span>
-        </span>
-        <span className="mt-3 flex items-center gap-3">
-          <Illustration
-            id={a.trend.id}
-            nom={a.trend.nom}
-            className="h-11 w-11 rounded-full!"
-          />
-          <span className="min-w-0 text-[15px] leading-snug font-medium">
-            {a.titre}
-          </span>
-        </span>
-        <span className="mt-2 block text-[13px] leading-snug text-brume">
-          {a.chapo}
-        </span>
-      </button>
-    );
-  }
-
-  // Prochain marché : épingle texte, sur fond bleu
-  if (a.rubrique === 'marches')
-    return (
-      <button
-        type="button"
-        onClick={() => ouvrir(a)}
-        className="carte-bleue carte-photo block w-full rounded-[1.4rem] p-5 text-left"
-      >
-        <span className="flex items-center gap-2 text-[13px] text-white/80">
-          <IconeRepere className="h-4 w-4" /> Prochain marché
-        </span>
-        <span className="mt-3 block text-[36px] leading-none font-light tabular-nums sm:text-[44px]">
-          {a.chiffre}
-        </span>
-        <span className="mt-3 block text-[15px] leading-snug font-medium sm:text-[17px]">
-          {a.titre}
-        </span>
-        <span className="mt-2 line-clamp-3 block text-[13.5px] leading-snug text-white/75">
-          {a.chapo}
-        </span>
-      </button>
-    );
-
-  // Tendance qui monte : grande photo, chiffre, analyse en une ligne
+  const accord = a.rubrique === 'innovation' && a.partenaire;
+  const marche = a.rubrique === 'marches';
+  const hier = a.rubrique === 'hier';
+  const baisse = a.chiffre?.startsWith('−');
+  const etiquette = accord
+    ? 'Accord'
+    : marche
+      ? 'Prochain marché'
+      : hier
+        ? a.chiffre === 'Nouveau'
+          ? 'Nouvelle'
+          : 'Depuis hier'
+        : 'En hausse';
+  const titre = accord
+    ? a.chapo.split(' : ')[0]
+    : hier || marche
+      ? a.titre
+      : a.trend.nom;
+  const texte =
+    accord && a.partenaire ? `${a.trend.nom} × ${a.partenaire.nom}` : a.chapo;
   return (
-    <button
-      type="button"
-      onClick={() => ouvrir(a)}
-      className={`carte-photo group relative block w-full overflow-hidden rounded-[1.4rem] text-left ${hauteur(a.id)}`}
+    <article
+      className={`ti-carte group flex h-full flex-col overflow-hidden rounded-2xl ring-1 transition-colors ${accord ? 'ti-accord ring-[#5accff]/30 hover:ring-[#5accff]/60' : 'bg-[#0b1222] ring-white/10 hover:ring-white/25'}`}
     >
-      <img
-        src={photo(a.trend.id) ?? ''}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-      />
-      <span className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-[#03060d]" />
-      {a.chiffre && (
-        <span className="absolute top-2.5 right-2.5 rounded-full bg-[#03060d]/75 px-3 py-1 text-[14px] text-lueur tabular-nums">
-          {a.chiffre}
-        </span>
-      )}
-      <span className="absolute inset-x-0 bottom-0 p-4">
-        <span className="block text-[17px] leading-tight font-medium text-white sm:text-[20px]">
-          {a.trend.nom}
-        </span>
-        <span className="mt-1 line-clamp-2 hidden text-[13px] leading-snug text-white/75 sm:block">
-          {a.chapo}
-        </span>
-        {a.partenaire && (
-          <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/45 px-2.5 py-1 text-[12px] text-white">
-            <IconeLien className="h-3.5 w-3.5" /> + {a.partenaire.nom}
+      <button
+        type="button"
+        onClick={() => ouvrir(a)}
+        aria-label={`Lire l’analyse : ${titre}`}
+        className="block text-left"
+      >
+        {accord && a.partenaire ? (
+          <span className="relative flex h-40 items-center justify-center">
+            <span className="relative block h-24 w-24 overflow-hidden rounded-full ring-4 ring-[#0b1424]">
+              <Photo t={a.trend} className="h-full w-full object-cover" />
+            </span>
+            <span className="relative -ml-6 block h-24 w-24 overflow-hidden rounded-full ring-4 ring-[#0b1424]">
+              <Photo t={a.partenaire} className="h-full w-full object-cover" />
+            </span>
+            <span className="absolute top-1/2 left-1/2 grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white text-[17px] text-espace">
+              +
+            </span>
+            <span className="absolute top-3 left-3 rounded-full bg-[#5accff] px-2.5 py-1 text-[12px] font-medium text-espace">
+              Accord à proposer
+            </span>
+          </span>
+        ) : (
+          <span className="relative block h-40 overflow-hidden">
+            <Photo
+              t={a.trend}
+              className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+            />
+            <span className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[#0b1222]" />
+            <span
+              className={`absolute top-3 left-3 rounded-full px-2.5 py-1 text-[12px] font-medium ${marche ? 'bg-[#3f8cff] text-white' : 'bg-[#03060d]/80 text-texte'}`}
+            >
+              {etiquette}
+            </span>
+            {a.chiffre && (
+              <span
+                className={`absolute top-3 right-3 rounded-full bg-[#03060d]/80 px-2.5 py-1 text-[12.5px] tabular-nums ${baisse ? 'text-alerte' : 'text-lueur'}`}
+              >
+                {a.chiffre}
+              </span>
+            )}
           </span>
         )}
-      </span>
-    </button>
+        <span className="block px-4 pt-3">
+          <span className="block text-[16px] leading-snug font-medium">
+            {titre}
+          </span>
+          <span className="mt-2 block">
+            <PastilleDecision trend={a.trend} recommandation={recommandation} />
+          </span>
+          <span className="mt-2 line-clamp-2 block text-[13.5px] leading-snug text-texte/70">
+            {texte}
+          </span>
+        </span>
+      </button>
+      <div className="mt-auto flex items-center gap-2 px-4 pt-6 pb-4">
+        <Link
+          href={`/tendance/${a.trend.id}`}
+          className="group inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13.5px] font-medium text-espace"
+        >
+          {accord ? 'Voir l’accord' : 'Voir la fiche'}
+          <Fleche />
+        </Link>
+        <span className="ml-auto">
+          <Etoile id={a.trend.id} />
+        </span>
+      </div>
+    </article>
   );
 }

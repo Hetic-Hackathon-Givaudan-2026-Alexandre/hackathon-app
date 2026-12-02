@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import CourbeLumineuse from '@/app/components/CourbeLumineuse';
 import Explication from '@/app/components/Explication';
-import Compteur from '@/app/components/Compteur';
-import { lire, OPPORTUNITES } from '@/lib/lecture';
+import { lire } from '@/lib/lecture';
 import { photo } from '@/lib/photos';
 import BoutonPdf from '@/app/components/BoutonPdf';
-import MonAvis from '@/app/components/MonAvis';
 import OutilsGivaudan from '@/app/components/OutilsGivaudan';
 import Globe, {
   type ArcGlobe,
@@ -16,18 +14,25 @@ import Globe, {
   type PointLumineux,
 } from '@/app/components/Globe';
 import Illustration from '@/app/components/Illustration';
+import { BarreAction, LancerAccord } from '@/app/components/Lancer';
+import {
+  Diffusion,
+  HeroDecision,
+  NavFiches,
+  ReponseAnalyse,
+  ReponseCombos,
+  ReponsePrix,
+  ReponseRessources,
+  Synthese,
+} from '@/app/components/fiche/Revision';
 import { SourceDonnees } from '@/app/components/ui';
 import {
-  IconeBarres,
   IconeBase,
   IconeCalendrier,
   IconeChevronB,
-  IconeChevronD,
-  IconeChevronG,
   IconeCible,
   IconeEtiquette,
   IconeEtincelle,
-  IconeFeuille,
   IconeFleche,
   IconeGlobe,
   IconeHausse,
@@ -46,17 +51,10 @@ import {
 } from '@/lib/combinaisons';
 import { type ProchainMarche, prochainsMarches } from '@/lib/marche';
 import {
-  audience,
-  compact,
-  CYCLE,
   emergences,
-  etapeAuMois,
   etapeCycle,
-  intensiteRegion,
-  libelleMois,
   MARCHES,
   type Marche,
-  moisLong,
   paysActifs,
   serieInteret,
   seriePrix,
@@ -64,7 +62,7 @@ import {
   type Ton,
   zonesGlobe,
 } from '@/lib/indicateurs';
-import { ETATS, etat, METIERS, type Trend, variation } from '@/lib/modele';
+import { ETATS, etat, METIERS, type Trend } from '@/lib/modele';
 import { nomPays, PAYS, REGIONS } from '@/lib/pays';
 import { type Producteur, type Ressource, ressource } from '@/lib/ressources';
 import { VILLES } from '@/lib/villes';
@@ -75,11 +73,11 @@ type Onglet =
 
 const ONGLETS: { id: Onglet; libelle: string }[] = [
   { id: 'apercu', libelle: 'Aperçu' },
-  { id: 'ressources', libelle: 'Ressources' },
-  { id: 'combinaisons', libelle: 'Combinaisons' },
+  { id: 'impact', libelle: 'Pourquoi' },
+  { id: 'combinaisons', libelle: 'Accords' },
+  { id: 'ressources', libelle: 'Matière' },
   { id: 'prix', libelle: 'Prix' },
-  { id: 'historique', libelle: 'Historique' },
-  { id: 'impact', libelle: 'Analyse' },
+  { id: 'historique', libelle: 'Diffusion' },
 ];
 
 const BADGE_CYCLE = [
@@ -101,9 +99,7 @@ const CYAN: [number, number, number] = [0.35, 0.8, 1];
 const BLANC: [number, number, number] = [0.75, 0.82, 0.95];
 
 const capitaliser = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const annee = (i: number) => new Date(2021, 11 + i, 1).getFullYear();
 /** « Janv. 2022 » pour le mois i de la courbe. */
-const moisCourt = (i: number) => `${libelleMois(i)}. ${annee(i)}`;
 const nomCourt = (t: Trend) => t.nom.split(' :')[0];
 
 /**
@@ -124,7 +120,6 @@ export default function FicheTendance({
   analyse?: AnalyseEnregistree | null;
 }) {
   const [onglet, setOnglet] = useState<Onglet>('apercu');
-  const dernierMois = trend.courbe.length - 1;
   const [mois, setMois] = useState(() => emergences(trend)[0]?.mois ?? 0);
   const [region, setRegion] = useState(PAYS[trend.pays[0]]?.region ?? 'monde');
   const [focus, setFocus] = useState<string | null>(null);
@@ -157,6 +152,7 @@ export default function FicheTendance({
     const fleches = (e: KeyboardEvent) => {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       if (
+        e.shiftKey ||
         (e.target as HTMLElement | null)?.closest?.(
           'input, textarea, select, [role="dialog"]',
         )
@@ -308,10 +304,10 @@ export default function FicheTendance({
   const vueRegion = REGIONS[region] ?? REGIONS.monde;
   const principal = source?.producteurs[0];
   const cible = focus ? PAYS[focus] : undefined;
-  const vue = historique
-    ? { lat: vueRegion.lat, lng: vueRegion.lng, distance: 4.1 }
-    : cible
-      ? { lat: cible.lat - 4, lng: cible.lng - 12, distance: 3.1 }
+  const vue = cible
+    ? { lat: cible.lat - 4, lng: cible.lng - 12, distance: 2.6 }
+    : historique
+      ? { lat: vueRegion.lat - 4, lng: vueRegion.lng - 14, distance: 4.1 }
       : onglet === 'ressources' && principal && PAYS[principal.pays]
         ? {
             lat: PAYS[principal.pays].lat - 4,
@@ -329,11 +325,22 @@ export default function FicheTendance({
               lng: (origine?.lng ?? 0) - 14,
               distance: onglet === 'apercu' ? 3.05 : 3.4,
             };
-  const decalage = historique
-    ? { x: 0.01, y: -0.07 }
-    : onglet === 'apercu'
-      ? { x: 0.2, y: 0.1 }
-      : { x: 0.24, y: 0.06 };
+  const decalage =
+    onglet === 'apercu' ? { x: 0.2, y: 0.1 } : { x: 0.24, y: 0.06 };
+  const action = actionConseillee(
+    trend,
+    proposition,
+    analyse,
+    combos[0],
+    prochains[0],
+  );
+  const barre = (
+    <BarreAction
+      trend={trend}
+      recommandation={analyse?.recommandation}
+      message={action}
+    />
+  );
 
   const forceEmergence =
     trend.evolution >= 80
@@ -388,171 +395,136 @@ export default function FicheTendance({
         />
       </div>
 
-      {/* Légende */}
-      {!historique && (
-        <div className="absolute right-24 bottom-6 z-10 hidden items-center gap-6 rounded-[1.4rem] px-7 py-4 verre-fonce [@media(min-width:1024px)_and_(min-height:860px)]:flex">
-          {onglet === 'ressources' ? (
-            <>
-              <span className="flex items-center gap-2 text-sm">
-                <span className="h-2.5 w-2.5 rounded-full bg-ambre" />
-                Pays producteurs
-              </span>
-              <span className="text-sm text-brume">
-                Flux vers {origine?.nom}
-              </span>
-            </>
-          ) : onglet === 'combinaisons' ? (
-            <span className="flex items-center gap-2 text-sm">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#5accff]" />
-              Marchés des tendances associées
-            </span>
-          ) : (
-            <>
-              <span className="text-sm">Intensité de la tendance</span>
-              <span className="flex w-44 flex-col gap-1.5">
-                <span className="h-2 rounded-full bg-gradient-to-r from-white/25 via-lueur/60 to-lueur" />
-                <span className="flex justify-between text-[13px] text-brume">
-                  <span>Faible</span>
-                  <span>Élevée</span>
-                </span>
-              </span>
-            </>
-          )}
-        </div>
-      )}
+      {/* Précédente / suivante, sous la fiche */}
+      <NavFiches trend={trend} toutes={toutes} />
 
-      {/* Barre d'icônes à gauche */}
-      <nav
-        aria-label="Vues rapides"
-        className="absolute top-1/2 left-5 z-20 hidden -translate-y-1/2 flex-col gap-3 rounded-full p-2 lg:flex verre-fonce xl:left-8"
-      >
-        {(
-          [
-            ['apercu', 'Aperçu', IconeGlobe],
-            ['ressources', 'Où trouver la matière', IconeRepere],
-            ['combinaisons', 'Combinaisons', IconeLien],
-            ['historique', 'Historique', IconeBarres],
-          ] as const
-        ).map(([id, libelle, Icone]) => (
-          <button
-            key={id}
-            type="button"
-            title={libelle}
-            aria-label={libelle}
-            aria-pressed={onglet === id}
-            onClick={() => choisir(id)}
-            className={`group relative grid h-14 w-14 place-items-center rounded-full transition-colors ${
-              onglet === id
-                ? 'bg-white/[0.16] text-texte'
-                : 'text-texte/85 hover:bg-white/10 hover:text-texte'
-            }`}
-          >
-            <Icone className="h-6 w-6" />
-            <span className="pointer-events-none absolute left-16 rounded-full px-3 py-1.5 text-sm whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 verre-fonce">
-              {libelle}
-            </span>
-          </button>
-        ))}
-      </nav>
-
-      {historique ? (
-        <VueHistorique
-          trend={trend}
-          mois={mois}
-          setMois={setMois}
-          region={region}
-          setRegion={setRegion}
-          onglets={<BarreOnglets actif={onglet} choisir={choisir} compacte />}
-          dernierMois={dernierMois}
-          choisir={choisir}
-        />
-      ) : (
-        <div className="relative z-10 mx-auto flex max-w-[1680px] flex-col gap-6 px-4 pb-10 lg:absolute lg:inset-0 lg:flex-row lg:items-start lg:gap-5 lg:px-0 lg:pt-[92px] lg:pr-6 lg:pb-5 lg:pl-[112px] xl:pl-[132px]">
-          {onglet === 'apercu' ? (
-            <>
-              <PanneauPrincipal
+      <div className="relative z-10 mx-auto flex max-w-[1680px] flex-col gap-6 px-4 pb-10 lg:absolute lg:inset-0 lg:flex-row lg:items-start lg:gap-5 lg:px-0 lg:pt-[92px] lg:pr-6 lg:pb-24 lg:pl-12">
+        {onglet === 'apercu' ? (
+          <PanneauPrincipal
+            trend={trend}
+            choisir={choisir}
+            onglets={<BarreOnglets actif={onglet} choisir={choisir} compacte />}
+            decision={
+              <HeroDecision
+                trend={trend}
+                action={action}
+                prochain={prochains[0]}
+                recommandation={analyse?.recommandation}
+              />
+            }
+            synthese={
+              <Synthese
                 trend={trend}
                 proposition={proposition}
+                combo={combos[0]}
+                prochain={prochains[0]}
                 choisir={choisir}
-                onglets={
-                  <BarreOnglets actif={onglet} choisir={choisir} compacte />
-                }
+                setFocus={setFocus}
               />
-              <div className="defile pile flex w-full min-w-0 flex-col gap-4 lg:mt-1 lg:max-h-full lg:max-w-[660px] lg:flex-1 lg:overflow-y-auto lg:pb-2">
-                <BlocDecision
-                  trend={trend}
-                  proposition={proposition}
-                  analyse={analyse}
-                  combo={combos[0]}
-                  prochain={prochains[0]}
-                  choisir={choisir}
+            }
+            barre={
+              <>
+                <BoutonPdf
+                  donnees={{
+                    trend,
+                    proposition,
+                    lecture: lire(trend, analyse?.recommandation),
+                    action,
+                    combo: combos[0],
+                    prochain: prochains[0],
+                    ressource: source,
+                  }}
                 />
-              </div>
-            </>
-          ) : (
-            <div className="flex w-full min-w-0 flex-col lg:max-h-full lg:w-[620px] xl:w-[680px]">
-              <section
-                key={onglet}
-                className="verre defile flex max-h-full flex-col overflow-y-auto p-6 glisse-gauche"
-              >
-                {/* Rappel de la tendance + fermeture */}
-                <div className="mb-4 flex items-center gap-3">
-                  <Illustration
-                    id={trend.id}
-                    nom={trend.nom}
-                    className="h-11 w-11"
+                {barre}
+              </>
+            }
+          />
+        ) : (
+          <div className="flex w-full min-w-0 flex-col lg:max-h-full lg:w-[600px] xl:w-[660px] 2xl:w-[700px]">
+            <section
+              key={onglet}
+              className="verre defile flex max-h-full flex-col gap-3 overflow-y-auto p-5"
+            >
+              <EnTeteTendance
+                trend={trend}
+                badge={BADGE_CYCLE[etapeCycle(trend)]}
+                choisir={choisir}
+              />
+              <BarreOnglets actif={onglet} choisir={choisir} compacte />
+              <div className="mt-2">
+                {onglet === 'ressources' && (
+                  <OngletRessources
+                    trend={trend}
+                    proposition={proposition}
+                    source={source}
+                    focus={focus}
+                    setFocus={setFocus}
                   />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[22px] leading-tight">
-                      {nomCourt(trend)}
-                    </p>
-                    <p className="text-[13px] text-texte/85">
-                      {trend.categories.map(capitaliser).join(' · ')}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => choisir('apercu')}
-                    aria-label="Fermer et revenir à l'aperçu"
-                    title="Fermer (Échap)"
-                    className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/[0.06] py-2 pr-4 pl-3 text-sm text-texte/85 ring-1 ring-white/10 transition-colors hover:bg-white/15 hover:text-texte"
-                  >
-                    <span className="text-lg leading-none">×</span> Fermer
-                  </button>
-                </div>
-                <BarreOnglets actif={onglet} choisir={choisir} />
-                <div className="mt-6">
-                  {onglet === 'ressources' && (
-                    <OngletRessources
-                      trend={trend}
-                      proposition={proposition}
-                      source={source}
-                      focus={focus}
-                      setFocus={setFocus}
-                    />
-                  )}
-                  {onglet === 'combinaisons' && (
-                    <OngletCombinaisons
-                      trend={trend}
-                      combos={combos}
-                      priorite={priorite}
-                      setPriorite={setPriorite}
-                    />
-                  )}
-                  {onglet === 'prix' && (
-                    <OngletPrix trend={trend} proposition={proposition} />
-                  )}
-                  {onglet === 'impact' && (
-                    <OngletImpact trend={trend} analyse={analyse} />
-                  )}
-                </div>
-              </section>
-            </div>
-          )}
-        </div>
-      )}
+                )}
+                {onglet === 'combinaisons' && (
+                  <OngletCombinaisons
+                    trend={trend}
+                    combos={combos}
+                    priorite={priorite}
+                    setPriorite={setPriorite}
+                  />
+                )}
+                {onglet === 'prix' && (
+                  <OngletPrix trend={trend} proposition={proposition} />
+                )}
+                {onglet === 'impact' && (
+                  <OngletImpact trend={trend} analyse={analyse} />
+                )}
+                {onglet === 'historique' && (
+                  <Diffusion
+                    trend={trend}
+                    mois={mois}
+                    setMois={setMois}
+                    focus={focus}
+                    setFocus={setFocus}
+                  />
+                )}
+              </div>
+              {barre}
+            </section>
+          </div>
+        )}
+      </div>
     </div>
   );
+}
+
+/** Ce que nous ferions, à notre place (une suggestion, pas une consigne). */
+function actionConseillee(
+  trend: Trend,
+  p: Proposition,
+  analyse: AnalyseEnregistree | null,
+  combo: Combinaison | undefined,
+  prochain: ProchainMarche | undefined,
+) {
+  const l = lire(trend, analyse?.recommandation);
+  const existant = !!p.auCatalogue;
+  const delai = existant ? 1 : Math.max(4, p.delaiMois);
+  // Arôme du catalogue, sinon celui à développer (équipe Data), sinon une association
+  const brut =
+    p.auCatalogue?.nom ??
+    p.aDevelopper?.nom ??
+    combo?.concept ??
+    'une création dédiée';
+  // « Arôme yuzu » → « l’arôme yuzu », pour une phrase naturelle
+  const solution = /^[A-ZÉ]/.test(brut)
+    ? `${/^[AEIOUÉ]/.test(brut) ? 'l’' : 'la '}${brut.charAt(0).toLowerCase()}${brut.slice(1)}`
+    : brut;
+  const marche = prochain
+    ? `${nomPays(prochain.pays)} dans ${prochain.delaiMin} à ${prochain.delaiMax} mois`
+    : null;
+  return l.opportunite === 'favorable'
+    ? `Présenter ${solution} en co-création client${existant ? ' dès ce mois-ci' : ` (≈ ${delai} mois de développement)`}${marche ? `, en visant ${marche}` : ''}.`
+    : l.opportunite === 'a-confirmer'
+      ? `Préparer ${solution} sans engager de budget, et revoir le signal dans 3 mois${marche ? ` (arrivée possible : ${marche})` : ''}.`
+      : combo
+        ? `Ne pas la porter seule : elle peut encore servir en association, par exemple ${combo.concept.toLowerCase()}.`
+        : 'Ne pas la porter seule : laisser la place aux tendances qui montent.';
 }
 
 /* ------------------------------------------------------------------ */
@@ -604,23 +576,27 @@ function PanneauPrincipal({
   trend,
   choisir,
   onglets,
+  decision,
+  synthese,
+  barre,
 }: {
   trend: Trend;
-  proposition: Proposition;
   choisir: (o: Onglet) => void;
   /** Onglets de la fiche, sous l'en-tête comme dans les autres vues. */
   onglets: React.ReactNode;
+  /** La décision d'abord, puis les chiffres clés, puis l'action */
+  decision: React.ReactNode;
+  synthese: React.ReactNode;
+  barre: React.ReactNode;
 }) {
   const [periode, setPeriode] = useState<'3M' | '6M' | '12M' | '5A'>('12M');
-  const a = audience(trend);
   const etape = etapeCycle(trend);
-  const e = etat(trend.score);
   const serie = serieInteret(trend, periode);
 
   return (
     <section
       aria-label={`Tendance ${trend.nom}`}
-      className="verre defile flex w-full shrink-0 flex-col gap-3 overflow-y-auto p-5 pile lg:max-h-full lg:w-[500px] xl:w-[560px] 2xl:w-[600px] glisse-gauche"
+      className="verre defile flex w-full shrink-0 flex-col gap-3 overflow-y-auto p-5 pile lg:max-h-full lg:w-[600px] xl:w-[660px] 2xl:w-[700px] glisse-gauche"
     >
       <EnTeteTendance
         trend={trend}
@@ -628,58 +604,8 @@ function PanneauPrincipal({
         choisir={choisir}
       />
       {onglets}
-
-      {/* Audience (simulée : l'équipe Data ne mesure pas les réseaux sociaux) */}
-      <dl
-        title="Audience simulée à partir du score (lib/indicateurs.ts)"
-        className="tuile relative grid grid-cols-2 gap-y-4 px-1 pt-4 pb-7 sm:grid-cols-4"
-      >
-        <span className="absolute right-4 bottom-2 text-[11.5px] text-brume">
-          Audience simulée
-        </span>
-        <Indicateur
-          libelle="Mentions"
-          valeur={compact(a.mentions)}
-          variation={a.varMentions}
-        />
-        <Indicateur
-          libelle="Vues"
-          valeur={compact(a.vues)}
-          variation={a.varVues}
-        />
-        <Indicateur
-          libelle="Interactions"
-          valeur={compact(a.interactions)}
-          variation={a.varInteractions}
-        />
-        <Indicateur
-          libelle="Pays actifs"
-          valeur={String(a.pays)}
-          variation={a.varPays}
-          enNombre
-        />
-      </dl>
-
-      {/* Cycle de vie + score */}
-      <div className="grid gap-3 sm:grid-cols-[1.45fr_1fr]">
-        <div className="tuile px-5 py-4">
-          <TitreTuile
-            titre="Cycle de vie"
-            aide="Étape déduite du score, de ses critères et de la variation depuis hier."
-          />
-          <FrisesCycle etape={etape} />
-        </div>
-        <div className="tuile flex flex-col items-center px-5 py-4">
-          <TitreTuile
-            titre="Score de durabilité"
-            aide={`Moyenne de 3 critères calculés par l'équipe Data : évolution ${trend.evolution}, récurrence ${trend.recurrence}, diffusion ${trend.diffusion}. ${ETATS[e]}.`}
-          />
-          <Anneau score={trend.score} taille={100} />
-          <span className="sr-only">
-            {ETATS[e]}, variation depuis hier : {variation(trend) ?? 'nouvelle'}
-          </span>
-        </div>
-      </div>
+      {decision}
+      {synthese}
 
       {/* Évolution de l'intérêt */}
       <div className="tuile px-5 pt-4 pb-2">
@@ -725,6 +651,7 @@ function PanneauPrincipal({
           />
         </div>
       </div>
+      {barre}
     </section>
   );
 }
@@ -767,7 +694,7 @@ function EnTeteTendance({
       {couverture && (
         <div
           aria-hidden="true"
-          className="relative -mx-5 -mt-5 -mb-16 h-44 overflow-hidden"
+          className="relative -mx-5 -mt-5 -mb-16 h-40 overflow-hidden"
         >
           <img
             src={couverture}
@@ -779,28 +706,23 @@ function EnTeteTendance({
         </div>
       )}
       <header className="relative flex items-start gap-5 px-1 pt-1">
-        <Illustration
-          id={trend.id}
-          nom={trend.nom}
-          className={
-            estCompact
-              ? 'h-[80px] w-[80px]'
-              : 'h-[92px] w-[92px] shadow-[0_14px_40px_-10px_rgb(0_0_0/0.9)] ring-4! ring-[#0a0f1a]!'
-          }
-        />
+        {estCompact && (
+          <Illustration
+            id={trend.id}
+            nom={trend.nom}
+            className="h-[80px] w-[80px]"
+          />
+        )}
         <div className="min-w-0 flex-1 pt-1">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <h1 className="text-[36px] leading-none font-medium tracking-[-0.03em]">
-              {nomCourt(trend)}
-            </h1>
-            {badge && <span className="pastille text-texte">{badge}</span>}
-          </div>
+          <h1 className="text-[46px] leading-none font-medium tracking-[-0.035em]">
+            {nomCourt(trend)}
+          </h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            {trend.categories.map((c) => (
-              <span key={c} className="pastille text-texte/90">
-                {capitaliser(c)}
-              </span>
-            ))}
+            <span className="text-[14.5px] text-texte/75">
+              {[badge, ...trend.categories.map(capitaliser)]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
             {/* D'où viennent les chiffres (API Data en direct, cache, simulé) */}
             <span
               title={
@@ -871,36 +793,6 @@ function EnTeteTendance({
   );
 }
 
-function Indicateur({
-  libelle,
-  valeur,
-  variation: v,
-  enNombre = false,
-}: {
-  libelle: string;
-  valeur: string;
-  variation: number | null;
-  enNombre?: boolean;
-}) {
-  return (
-    <div className="flex flex-col border-white/10 px-4 sm:border-l sm:first:border-l-0">
-      <dt className="text-[14px] text-texte/80">{libelle}</dt>
-      <dd className="mt-1.5 text-[28px] leading-none font-light whitespace-nowrap tabular-nums">
-        <Compteur texte={valeur} />
-      </dd>
-      {v !== null && (
-        <dd
-          className={`mt-2 text-[15px] tabular-nums ${v >= 0 ? 'text-lueur' : 'text-alerte'}`}
-        >
-          {v >= 0 ? '↑ +' : '↓ −'}
-          {Math.abs(v)}
-          {enNombre ? '' : ' %'}
-        </dd>
-      )}
-    </div>
-  );
-}
-
 function TitreTuile({ titre, aide }: { titre: string; aide?: string }) {
   return (
     <h2 className="flex items-center gap-2 text-[17px] font-normal whitespace-nowrap">
@@ -923,86 +815,6 @@ function TitreTuile({ titre, aide }: { titre: string; aide?: string }) {
         </span>
       )}
     </h2>
-  );
-}
-
-function FrisesCycle({
-  etape,
-  compacte = false,
-}: {
-  etape: number;
-  compacte?: boolean;
-}) {
-  return (
-    <ol className={`relative grid grid-cols-4 ${compacte ? 'mt-5' : 'mt-6'}`}>
-      {/* Trait de fond et trait parcouru */}
-      <span className="absolute top-[9px] right-[12.5%] left-[12.5%] h-[3px] rounded-full bg-white/15" />
-      <span
-        className="absolute top-[9px] left-[12.5%] h-[3px] rounded-full bg-lueur transition-all duration-700"
-        style={{ width: `${(etape / 3) * 75}%` }}
-      />
-      {CYCLE.map((nom, i) => (
-        <li key={nom} className="relative flex flex-col items-center">
-          <span
-            className={`relative z-10 grid h-[21px] w-[21px] place-items-center rounded-full border-2 transition-all ${
-              i === etape
-                ? 'scale-[1.35] border-lueur bg-lueur/40'
-                : i < etape
-                  ? 'border-lueur bg-espace'
-                  : 'border-white/40 bg-espace'
-            }`}
-          >
-            {i === etape && (
-              <span className="h-2.5 w-2.5 rounded-full bg-lueur" />
-            )}
-          </span>
-          <span
-            aria-current={i === etape ? 'step' : undefined}
-            className={`mt-3 text-[12px] tracking-[-0.02em] ${i === etape ? 'font-medium text-texte' : 'text-texte/85'}`}
-          >
-            {nom}
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Anneau({ score, taille = 112 }: { score: number; taille?: number }) {
-  const rayon = 46;
-  const tour = 2 * Math.PI * rayon;
-  return (
-    <div className="relative mt-3" style={{ width: taille, height: taille }}>
-      <svg viewBox="0 0 110 110" className="h-full w-full -rotate-90">
-        {/* Disque sombre au centre, comme un cadran */}
-        <circle cx="55" cy="55" r="41" fill="#04070d" />
-        <circle
-          cx="55"
-          cy="55"
-          r={rayon}
-          fill="none"
-          stroke="rgb(255 255 255 / 0.08)"
-          strokeWidth="4"
-        />
-        <circle
-          cx="55"
-          cy="55"
-          r={rayon}
-          fill="none"
-          stroke="#8cc2ff"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray={`${(score / 100) * tour} ${tour}`}
-          style={{ filter: 'drop-shadow(0 0 6px rgb(90 160 255 / 0.9))' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-[36px] leading-none font-light tabular-nums">
-          <Compteur texte={String(score)} />
-        </span>
-        <span className="mt-1 text-[13px] text-brume">/100</span>
-      </div>
-    </div>
   );
 }
 
@@ -1095,12 +907,12 @@ function OngletCombinaisons({
   priorite: Priorite;
   setPriorite: (p: Priorite) => void;
 }) {
-  const meilleure = combos[0];
   return (
     <div className="space-y-5">
+      <ReponseCombos trend={trend} combos={combos} />
       <EnTeteOnglet
         icone={<IconeLien className="h-7 w-7" />}
-        titre={`Créer du nouveau avec le ${nomCourt(trend).toLowerCase()}`}
+        titre="Toutes les pistes"
         sousTitre="Deux tendances, un produit inédit."
       />
 
@@ -1184,6 +996,7 @@ function OngletCombinaisons({
                 <span className="pastille text-[13px] text-texte/90">
                   {c.moment}
                 </span>
+                <span className="ml-auto" />
                 <Link
                   href={`/tendance/${c.partenaire.id}`}
                   className="inline-flex items-center gap-1.5 text-[13px] text-brume transition-colors hover:text-texte"
@@ -1191,6 +1004,7 @@ function OngletCombinaisons({
                   Voir {c.partenaire.nom}
                   <IconeFleche className="h-3.5 w-3.5" />
                 </Link>
+                <LancerAccord trend={trend} combo={c} />
               </div>
             </li>
           ))}
@@ -1200,163 +1014,14 @@ function OngletCombinaisons({
           Aucune tendance assez compatible pour l&apos;instant.
         </p>
       )}
-      {meilleure && (
-        <Encadre titre="Notre suggestion">
-          <strong className="font-medium text-texte">
-            {meilleure.concept}
-          </strong>
-          <div className="mt-3">
-            <OutilsGivaudan sujet={meilleure.concept} compact />
-          </div>
-        </Encadre>
-      )}
     </div>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/* Bloc « Décision » : l'essentiel en 5 secondes (retour du jury)      */
-/* ------------------------------------------------------------------ */
 
 export interface AnalyseEnregistree {
   recommandation: string;
   explication: string;
   modele: string;
-}
-
-function BlocDecision({
-  trend,
-  proposition: p,
-  analyse,
-  combo,
-  prochain,
-  choisir,
-}: {
-  trend: Trend;
-  proposition: Proposition;
-  analyse: AnalyseEnregistree | null;
-  combo: Combinaison | undefined;
-  prochain: ProchainMarche | undefined;
-  choisir: (o: Onglet) => void;
-}) {
-  const l = lire(trend, analyse?.recommandation);
-  const existant = !!p.auCatalogue;
-  const delai = existant ? 1 : Math.max(4, p.delaiMois);
-  // Arôme du catalogue, sinon celui à développer (équipe Data), sinon une association
-  const brut =
-    p.auCatalogue?.nom ??
-    p.aDevelopper?.nom ??
-    combo?.concept ??
-    'une création dédiée';
-  // « Arôme yuzu » → « l’arôme yuzu », pour une phrase naturelle
-  const solution = /^[A-ZÉ]/.test(brut)
-    ? `${/^[AEIOUÉ]/.test(brut) ? 'l’' : 'la '}${brut.charAt(0).toLowerCase()}${brut.slice(1)}`
-    : brut;
-  const marche = prochain
-    ? `${nomPays(prochain.pays)} dans ${prochain.delaiMin} à ${prochain.delaiMax} mois`
-    : null;
-
-  // Ce que nous ferions, à notre place (une suggestion, pas une consigne)
-  const action =
-    l.opportunite === 'favorable'
-      ? `Présenter ${solution} en co-création client${existant ? ' dès ce mois-ci' : ` (≈ ${delai} mois de développement)`}${marche ? `, en visant ${marche}` : ''}.`
-      : l.opportunite === 'a-confirmer'
-        ? `Préparer ${solution} sans engager de budget, et revoir le signal dans 3 mois${marche ? ` (arrivée possible : ${marche})` : ''}.`
-        : combo
-          ? `Ne pas la porter seule : elle peut encore servir en association, par exemple ${combo.concept.toLowerCase()}.`
-          : 'Ne pas la porter seule : laisser la place aux tendances qui montent.';
-
-  const ton =
-    l.opportunite === 'favorable'
-      ? 'text-white'
-      : l.opportunite === 'passee'
-        ? 'text-[#ffd0ca]'
-        : 'text-white';
-
-  return (
-    <section
-      aria-label="L'essentiel"
-      className="verre verre-vedette p-5 glisse-droite 2xl:p-6"
-    >
-      <p className="surtitre">Notre lecture</p>
-      <p
-        className={`mt-2 text-[28px] leading-[1.1] font-medium tracking-[-0.03em] 2xl:text-[32px] ${ton}`}
-      >
-        {OPPORTUNITES[l.opportunite].titre}
-      </p>
-      <p className="mt-1.5 text-[14px] text-brume">
-        {l.raison}
-        {l.parData && ' Avis de l’équipe Data inclus.'}
-      </p>
-
-      {/* Où se situe la tendance dans le temps */}
-      <div className="mt-9 2xl:mt-10">
-        <div className="relative h-2 rounded-full bg-white/20">
-          <span
-            className="absolute inset-y-0 rounded-full bg-white/55"
-            style={{
-              left: `${l.fenetre[0] * 100}%`,
-              width: `${(l.fenetre[1] - l.fenetre[0]) * 100}%`,
-            }}
-          />
-          <span
-            className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-[#2f6be0] bg-white shadow-[0_0_16px_rgb(255_255_255/0.8)]"
-            style={{ left: `${l.position * 100}%` }}
-          />
-          <span
-            className="absolute -top-7 -translate-x-1/2 text-[12px] font-medium whitespace-nowrap"
-            style={{ left: `${Math.min(88, Math.max(12, l.position * 100))}%` }}
-          >
-            Aujourd’hui
-          </span>
-        </div>
-        <div className="mt-2 grid grid-cols-4 text-[12px] text-brume">
-          {CYCLE.map((c) => (
-            <span key={c} className="text-center">
-              {c}
-            </span>
-          ))}
-        </div>
-        <p className="mt-1 text-center text-[12px] text-brume">
-          Zone claire : la fenêtre pour créer et lancer
-        </p>
-      </div>
-
-      {/* Ce que nous ferions */}
-      <button
-        type="button"
-        onClick={() => choisir(existant ? 'ressources' : 'combinaisons')}
-        className="tuile mt-5 block w-full p-4 text-left transition-colors hover:bg-white/[0.07]"
-      >
-        <p className="text-[13px] text-brume">À notre place, nous…</p>
-        <p className="mt-1 text-[16px] leading-snug">{action}</p>
-        <p className="mt-2 text-[13px] text-lueur">Voir la solution →</p>
-      </button>
-
-      {/* Et vous ? */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 tuile">
-        <span className="text-[14px]">Et vous ?</span>
-        <MonAvis trendId={trend.id} nom={nomCourt(trend)} compacte />
-      </div>
-
-      <div className="mt-4">
-        <BoutonPdf
-          donnees={{
-            trend,
-            proposition: p,
-            lecture: l,
-            action,
-            combo,
-            prochain,
-            ressource: ressource(trend.id),
-          }}
-        />
-      </div>
-      <div className="mt-3">
-        <OutilsGivaudan sujet={nomCourt(trend)} compact />
-      </div>
-    </section>
-  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -1387,9 +1052,10 @@ function OngletPrix({
 
   return (
     <div className="space-y-5">
+      <ReponsePrix stats={s} format={usd} />
       <EnTeteOnglet
         icone={<IconeBase className="h-7 w-7" />}
-        titre={`Évolution du prix du ${nomCourt(trend)}`}
+        titre="Évolution du prix"
         sousTitre="USD par tonne"
         action={
           <label className="relative flex items-center gap-2 rounded-full py-2.5 pr-9 pl-4 text-[14px] verre-fonce">
@@ -1521,9 +1187,10 @@ function OngletRessources({
 }) {
   return (
     <div className="space-y-5">
+      <ReponseRessources proposition={p} source={source} />
       <EnTeteOnglet
         icone={<IconeRepere className="h-7 w-7" />}
-        titre="Où trouver la matière première"
+        titre="Les origines"
         sousTitre={
           source
             ? `${source.matiere} · cliquez sur un pays pour le voir sur le globe`
@@ -1691,11 +1358,6 @@ function OngletImpact({
       site: 'Google News',
       url: `https://news.google.com/search?q=${q}&hl=fr`,
     },
-    {
-      titre: 'Discussions des consommateurs',
-      site: 'Reddit',
-      url: `https://www.reddit.com/search/?q=${q}`,
-    },
   ];
   const criteres = [
     {
@@ -1716,9 +1378,10 @@ function OngletImpact({
   ];
   return (
     <div className="space-y-5">
+      <ReponseAnalyse trend={trend} />
       <EnTeteOnglet
         icone={<IconeCible className="h-7 w-7" />}
-        titre="Pourquoi la suivre ?"
+        titre="Le détail du score"
         sousTitre={`Score ${trend.score}/100 · ${ETATS[etat(trend.score)].toLowerCase()}`}
         action={
           <button
@@ -1781,303 +1444,4 @@ function OngletImpact({
       </div>
     </div>
   );
-}
-
-/* ------------------------------------------------------------------ */
-/* Historique (maquette P5)                                            */
-/* ------------------------------------------------------------------ */
-
-function VueHistorique({
-  trend,
-  mois,
-  setMois,
-  region,
-  setRegion,
-  onglets,
-  dernierMois,
-  choisir,
-}: {
-  trend: Trend;
-  choisir: (o: Onglet) => void;
-  mois: number;
-  setMois: (m: number) => void;
-  region: string;
-  setRegion: (r: string) => void;
-  onglets: React.ReactNode;
-  dernierMois: number;
-}) {
-  const a = audience(trend, mois);
-  const etape = etapeAuMois(trend, mois);
-  const intensite = intensiteRegion(trend, region, mois);
-  const nomRegion = REGIONS[region]?.nom ?? 'Monde';
-  const points = trend.courbe.map((v, i) => ({
-    libelle: libelleMois(i, true),
-    valeur: intensiteRegion(trend, region, i),
-    mois: i,
-  }));
-  // Un jalon par an (janvier), plus le mois le plus récent
-  const jalons = trend.courbe
-    .map((_, i) => i)
-    .filter((i) => i % 12 === 1 || i === dernierMois);
-  const proche = jalons.reduce((a, b) =>
-    Math.abs(b - mois) < Math.abs(a - mois) ? b : a,
-  );
-  const paysRegion = trend.pays.filter(
-    (p) => region === 'monde' || PAYS[p]?.region === region,
-  );
-  const phrase = analyseHistorique(
-    trend,
-    mois,
-    etape,
-    nomRegion,
-    paysRegion.map(nomPays),
-  );
-
-  return (
-    <div className="relative z-10 mx-auto grid max-w-[1680px] gap-5 px-4 pb-8 lg:absolute lg:inset-0 lg:grid-cols-[minmax(0,640px)_1fr_minmax(0,420px)] lg:grid-rows-[1fr_auto] lg:px-8 lg:pt-[100px] lg:pb-6 lg:pl-[112px] xl:pl-[132px]">
-      {/* Colonne gauche */}
-      <section className="verre defile flex flex-col gap-4 overflow-y-auto p-6 glisse-gauche lg:row-span-1 pile">
-        <EnTeteTendance trend={trend} choisir={choisir} compact />
-        {onglets}
-
-        <div className="tuile flex flex-wrap items-center gap-4 p-4">
-          <button
-            type="button"
-            aria-label="Mois précédent"
-            disabled={mois === 0}
-            onClick={() => setMois(Math.max(0, mois - 1))}
-            className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.06] ring-1 ring-white/10 transition-colors hover:bg-white/15 disabled:opacity-30"
-          >
-            <IconeChevronG className="h-5 w-5" />
-          </button>
-          <div className="min-w-0 flex-1 text-center sm:text-left">
-            <p
-              className="text-[30px] leading-none whitespace-nowrap tabular-nums"
-              aria-live="polite"
-            >
-              {moisLong(mois)}
-            </p>
-            <p className="mt-1.5 text-[14px] text-texte/85">
-              Vue historique de la tendance
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label="Mois suivant"
-            disabled={mois === dernierMois}
-            onClick={() => setMois(Math.min(dernierMois, mois + 1))}
-            className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.06] ring-1 ring-white/10 transition-colors hover:bg-white/15 disabled:opacity-30"
-          >
-            <IconeChevronD className="h-5 w-5" />
-          </button>
-          <label className="relative flex items-center gap-2 rounded-2xl py-3 pr-10 pl-4 text-[15px] ring-1 ring-white/10 verre-fonce">
-            <IconeRepere className="h-5 w-5 text-texte/80" />
-            <span className="sr-only">Région</span>
-            <select
-              value={region}
-              onChange={(e) => setRegion(e.target.value)}
-              className="cursor-pointer appearance-none bg-transparent focus:outline-none"
-            >
-              {Object.entries(REGIONS).map(([id, r]) => (
-                <option key={id} value={id} className="bg-nuit">
-                  {r.nom}
-                </option>
-              ))}
-            </select>
-            <IconeChevronB className="pointer-events-none absolute right-3.5 h-4 w-4 text-texte/85" />
-          </label>
-        </div>
-
-        <dl className="tuile grid grid-cols-2 gap-y-4 px-2 py-5 sm:grid-cols-4">
-          <Indicateur
-            libelle="Mentions"
-            valeur={compact(a.mentions)}
-            variation={a.varMentions}
-          />
-          <Indicateur
-            libelle="Vues"
-            valeur={compact(a.vues)}
-            variation={a.varVues}
-          />
-          <Indicateur
-            libelle="Interactions"
-            valeur={compact(a.interactions)}
-            variation={a.varInteractions}
-          />
-          <Indicateur
-            libelle="Pays actifs"
-            valeur={String(a.pays)}
-            variation={null}
-          />
-        </dl>
-
-        <div className="tuile px-5 pt-5 pb-3">
-          <TitreTuile
-            titre={`Évolution de l'intérêt (${nomRegion})`}
-            aide="Cliquez sur la courbe pour voyager dans le temps."
-          />
-          <div className="mt-6">
-            <CourbeLumineuse
-              libelle={`Intérêt pour ${trend.nom} en ${nomRegion}, de 2021 à 2026`}
-              points={points}
-              min={0}
-              max={100}
-              hauteur={150}
-              etiquettesX={6}
-              selection={mois}
-              onSelection={setMois}
-              formatBulle={(p) => {
-                const i = points.indexOf(p as (typeof points)[number]);
-                return `${moisCourt(i >= 0 ? i : mois)}\nIndice ${p.valeur}`;
-              }}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Colonne centrale : le globe est en fond, on laisse la place */}
-      <div aria-hidden="true" className="hidden lg:block" />
-
-      {/* Colonne droite */}
-      <aside className="flex flex-col gap-5 glisse-droite">
-        <div className="verre p-6">
-          <div className="flex items-start gap-4">
-            <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-lueur/[0.14] text-lueur ring-1 ring-lueur/20">
-              <IconeFeuille className="h-8 w-8" />
-            </span>
-            <div>
-              <TitreTuile
-                titre="État de la tendance"
-                aide="Étape lue sur la courbe d'intérêt du mois choisi."
-              />
-              <p className="mt-1 text-[38px] leading-none">{CYCLE[etape]}</p>
-            </div>
-          </div>
-          <FrisesCycle etape={etape} compacte />
-        </div>
-
-        <div className="verre p-6">
-          <TitreTuile
-            titre={`Intensité en ${nomRegion} – ${moisCourt(mois)}`}
-            aide="Intérêt du mois, pondéré selon que la tendance monte ou non dans la région."
-          />
-          <div className="mt-4 flex items-center gap-4">
-            <span className="h-3.5 flex-1 rounded-full bg-white/10">
-              <span
-                className="block h-3.5 rounded-full bg-lueur transition-all duration-500"
-                style={{ width: `${intensite}%` }}
-              />
-            </span>
-            <span className="text-[19px] tabular-nums">{intensite} / 100</span>
-          </div>
-        </div>
-
-        <div className="verre p-6">
-          <p className="flex items-center gap-3 text-[22px]">
-            <IconeCible className="h-7 w-7 text-lueur" /> Analyse
-          </p>
-          <p className="mt-3 text-[17px] leading-relaxed text-texte/85">
-            {phrase}
-          </p>
-        </div>
-      </aside>
-
-      {/* Frise du cycle de vie */}
-      <section
-        aria-label="Évolution du cycle de vie"
-        className="verre flex flex-col gap-6 px-8 py-6 monte lg:col-span-3 lg:flex-row lg:items-center"
-      >
-        <h2 className="text-[22px] font-normal whitespace-nowrap lg:w-64">
-          Évolution du cycle de vie
-        </h2>
-        <ol
-          className="relative grid flex-1"
-          style={{
-            gridTemplateColumns: `repeat(${jalons.length}, minmax(0, 1fr))`,
-          }}
-        >
-          <span className="absolute top-[13px] right-[8%] left-[8%] h-[3px] rounded-full bg-white/15" />
-          <span
-            className="absolute top-[13px] left-[8%] h-[3px] rounded-full bg-lueur transition-all duration-700"
-            style={{
-              width: `${(Math.min(mois, dernierMois) / dernierMois) * 84}%`,
-            }}
-          />
-          {jalons.map((j) => {
-            const actif = j === proche;
-            const e = etapeAuMois(trend, actif ? mois : j);
-            return (
-              <li key={j} className="relative flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setMois(j)}
-                  aria-current={actif ? 'step' : undefined}
-                  className={`flex flex-col items-center rounded-2xl px-3 pb-2 transition-colors ${actif ? 'bg-lueur/[0.1] ring-1 ring-lueur/30' : 'hover:bg-white/5'}`}
-                >
-                  <span
-                    className={`relative z-10 mt-1 grid h-[26px] w-[26px] place-items-center rounded-full border-2 bg-espace ${
-                      actif
-                        ? 'border-lueur'
-                        : j <= mois
-                          ? 'border-lueur'
-                          : 'border-white/40'
-                    }`}
-                  >
-                    {actif && (
-                      <span className="h-3 w-3 rounded-full bg-lueur" />
-                    )}
-                  </span>
-                  <span className="mt-2.5 text-[16px] tabular-nums">
-                    {actif
-                      ? moisCourt(mois)
-                      : j === dernierMois
-                        ? moisCourt(j)
-                        : annee(j)}
-                  </span>
-                  <span
-                    className={`text-[14px] ${actif ? 'text-lueur' : 'text-texte/85'}`}
-                  >
-                    {CYCLE[e]}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-    </div>
-  );
-}
-
-/** Phrase d'analyse du mois choisi (calculée, sans IA). */
-function analyseHistorique(
-  trend: Trend,
-  mois: number,
-  etape: number,
-  nomRegion: string,
-  pays: string[],
-) {
-  const c = trend.courbe;
-  const pente = c[mois] - c[Math.max(0, mois - 6)];
-  const quand = `En ${moisLong(mois).toLowerCase()}`;
-  const nom = nomCourt(trend).toLowerCase();
-  const etat = [
-    'une tendance émergente',
-    'une tendance en croissance',
-    'une tendance mature',
-    'une tendance en déclin',
-  ][etape];
-  const ou = nomRegion === 'Monde' ? 'dans le monde' : `en ${nomRegion}`;
-  const portee = pays.length
-    ? `, principalement portée par ${pays.slice(0, 2).join(' et ')}`
-    : ', sans pays moteur dans la région';
-  const suite =
-    pente >= 8
-      ? 'avec un intérêt en forte croissance'
-      : pente <= -8
-        ? 'avec un intérêt qui retombe'
-        : c[mois] < 40
-          ? 'avec un intérêt encore limité'
-          : 'avec un intérêt stable';
-  return `${quand}, le ${nom} était ${etat} ${ou}${portee}, ${suite}.`;
 }

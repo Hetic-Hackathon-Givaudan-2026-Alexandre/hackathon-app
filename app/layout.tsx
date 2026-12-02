@@ -48,14 +48,38 @@ export default async function RootLayout({
           <Entete tendances={tendances} />
           {children}
         </div>
-        <footer className="mx-auto flex max-w-[1680px] flex-wrap gap-x-6 gap-y-2 px-6 py-10 text-sm text-brume lg:px-12">
-          <span>
-            Prototype G16 (HETIC × Givaudan) · 7 tendances réelles (équipe
-            Data), les autres simulées · globe : NASA (domaine public)
-          </span>
-          <Link href="/a-propos" className="text-texte hover:underline">
-            À propos
-          </Link>
+        <footer className="mx-auto mt-20 max-w-[1680px] px-6 pb-10 lg:px-12">
+          <div className="flex flex-wrap items-start justify-between gap-6 border-t border-white/10 pt-8">
+            <div>
+              <p className="text-[18px]">Givaudan · Trend Intelligence</p>
+              <p className="mt-1 text-[13px] text-texte/55">
+                Outil interne de veille tendances
+              </p>
+            </div>
+            <nav
+              aria-label="Pied de page"
+              className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-texte/70"
+            >
+              {[
+                ['/', 'Explorer'],
+                ['/suivies', 'Mes tendances'],
+                ['/recherche', 'Mes briefs'],
+                ['/notifications', 'Notifications'],
+                ['/compte', 'Compte'],
+                ['/design-system', 'Design system'],
+                ['/a-propos', 'À propos'],
+              ].map(([href, libelle]) => (
+                <Link key={href} href={href} className="hover:text-texte">
+                  {libelle}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <p className="mt-6 text-[12.5px] text-texte/45">
+            Prototype G16 (HETIC × Givaudan AI Challenge 2026) · 7 tendances
+            réelles (équipe Data), les autres simulées · globe : NASA (domaine
+            public)
+          </p>
         </footer>
       </body>
     </html>

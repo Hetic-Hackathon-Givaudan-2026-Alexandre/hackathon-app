@@ -140,7 +140,7 @@ export function notePiste(trend: Trend, p: Proposition) {
   return `Piste : ${trend.nom} (${METIERS[trend.metier]})
 
 Pourquoi maintenant
-${trend.nom} obtient ${trend.score}/100 au score de durabilité (${e.toLowerCase()}). Évolution ${trend.evolution}/100, récurrence ${trend.recurrence}/100, diffusion ${trend.diffusion}/100. En hausse : ${trend.pays.map(nomPays).join(', ')}.
+${trend.nom} obtient ${trend.score}/100 au score de durabilité (${e.toLowerCase()}). Évolution ${trend.evolution}/100, récurrence ${trend.recurrence}/100, diffusion ${trend.diffusion}/100. ${trend.simule ? `En hausse (simulé) : ${trend.pays.map(nomPays).join(', ')}.` : `Mesuré en France (${trend.sources.join(', ')}), collecte du ${trend.maj_data ?? 'inconnue'}.`}
 
 Ce que Givaudan peut proposer
 ${arome}${p.sousTension ? '\nMatière sous tension : privilégier une alternative.' : ''}${p.recommandationIa ? `\nRecommandation de l'IA de l'équipe Data : ${p.recommandationIa}` : ''}

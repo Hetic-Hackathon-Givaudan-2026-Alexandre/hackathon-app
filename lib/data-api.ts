@@ -34,8 +34,6 @@ async function appeler(chemin: string): Promise<unknown> {
   if (!base) return null;
   try {
     const reponse = await fetch(`${base.replace(/\/$/, '')}${chemin}`, {
-      // Évite la page d'avertissement de ngrok ; sans effet ailleurs
-      headers: { 'ngrok-skip-browser-warning': 'true' },
       cache: 'no-store',
       signal: AbortSignal.timeout(DELAI_MS),
     });

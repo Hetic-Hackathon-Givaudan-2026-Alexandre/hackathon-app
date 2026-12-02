@@ -18,14 +18,14 @@ export default async function Piste({
   const note = notePiste(trend, await proposition(trend));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <main className="mx-auto max-w-4xl px-4 pt-32 pb-8 sm:px-6">
       <Link
         href={`/tendance/${trend.id}`}
         className="text-sm text-brume hover:text-texte"
       >
         ← {trend.nom}
       </Link>
-      <h1 className="mt-4 text-4xl font-normal">Proposer la piste</h1>
+      <h1 className="mt-4 text-4xl font-normal">Proposer en co-création</h1>
       <p className="mt-2 text-brume">
         Note d&apos;une page préremplie à partir du score, du catalogue et des
         risques matière. Modifiez-la directement avant de l&apos;envoyer.

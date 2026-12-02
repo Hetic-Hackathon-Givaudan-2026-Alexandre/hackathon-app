@@ -16,7 +16,7 @@ const STYLE_ETAT: Record<Etat, string> = {
 export function BadgeEtat({ etat }: { etat: Etat }) {
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${STYLE_ETAT[etat]}`}
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-[13px] font-medium ring-1 ${STYLE_ETAT[etat]}`}
     >
       {ETATS[etat]}
     </span>
@@ -27,7 +27,7 @@ export function BadgeEtat({ etat }: { etat: Etat }) {
 export function Variation({ valeur }: { valeur: number | null }) {
   if (valeur === null) {
     return (
-      <span className="rounded-full bg-givaudan/20 px-2.5 py-0.5 text-xs font-semibold text-givaudan">
+      <span className="rounded-full bg-lueur/15 px-2.5 py-0.5 text-[13px] font-semibold text-lueur">
         Nouvelle
       </span>
     );
@@ -83,7 +83,7 @@ export function AnneauScore({ score, etat }: { score: number; etat: Etat }) {
           r={rayon}
           fill="none"
           stroke="rgb(255 255 255 / 0.08)"
-          strokeWidth="9"
+          strokeWidth="6"
         />
         <circle
           cx="60"
@@ -91,7 +91,7 @@ export function AnneauScore({ score, etat }: { score: number; etat: Etat }) {
           r={rayon}
           fill="none"
           stroke={couleur}
-          strokeWidth="9"
+          strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={`${(score / 100) * tour} ${tour}`}
           style={{ filter: `drop-shadow(0 0 6px ${couleur})` }}
@@ -99,7 +99,7 @@ export function AnneauScore({ score, etat }: { score: number; etat: Etat }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-4xl font-semibold tabular-nums">{score}</span>
-        <span className="text-xs text-brume">/100</span>
+        <span className="text-[13px] text-brume">/100</span>
       </div>
     </div>
   );

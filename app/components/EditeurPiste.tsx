@@ -65,7 +65,7 @@ export default function EditeurPiste({
               `Piste envoyée vers ${outil}. (Simulation : rien n'a réellement été envoyé.)`,
             )
           }
-          className="rounded-full bg-givaudan px-5 py-2.5 text-sm font-medium text-white hover:bg-givaudan/90"
+          className="rounded-full bg-white px-5 py-2.5 text-sm font-medium text-espace hover:bg-white/90"
         >
           Envoyer
         </button>

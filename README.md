@@ -11,7 +11,7 @@ Prototype d'un outil qui repère les signaux faibles (réseaux sociaux, recherch
 | Donnée                                                                                                                                         | Statut                                                                                               |
 | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | Score, sous-scores, courbe, confiance et sources de 7 tendances (yuzu, matcha, ube, sérum aux peptides, pistache, kombucha, chocolat de Dubaï) | **Réel** : API de l'équipe Data (Google Trends France, Wikipedia, Google News)                       |
-| 6 autres tendances                                                                                                                             | **Simulé** (`db/init/002-seed.sql`, colonne `simule`)                                                |
+| 31 autres tendances                                                                                                                            | **Simulé** (`db/init/002-seed.sql`, colonne `simule`)                                                |
 | Catalogue d'arômes (prix, disponibilité, délais)                                                                                               | **Simulé**                                                                                           |
 | Explications et recommandations                                                                                                                | **IA** : pré-calculées par l'équipe Data (qwen2.5:7b), jamais appelées en direct en ligne (ADR 0010) |
 
@@ -23,6 +23,8 @@ Le détail est aussi sur la page `/a-propos` du site.
 Navigateur → site Next.js (Render) ─┬─ PostgreSQL (Neon) : données et cache
                                     └─ API de l'équipe Data (DATA_API_URL), délai 3 s
 ```
+
+Textures du globe (`public/textures/`) : NASA Visible Earth (Blue Marble, Earth at Night, topographie), domaine public. Photos des tendances (`public/images/tendances/`) : fournies par l'équipe design, droits à vérifier avant diffusion publique.
 
 - Le serveur appelle l'API Data (`lib/data-api.ts`) ; si elle ne répond pas, il affiche la base, marquée « Cache » (ADR 0009).
 - Contrat de notre API : `openapi.yaml`. Contrat de l'API Data : son Swagger (`/docs`).
@@ -85,7 +87,7 @@ Puis ouvrir http://localhost:8080. Ollama doit tourner sur la machine pour que l
 
 ### Parcours de démo (cas yuzu)
 
-Voir `docs/demo/script-de-demo.md`. En bref : recherche « boisson aux agrumes pour l'Asie » → fiche yuzu (21/100, buzz, données réelles) → l'équipe Data recommande la bergamote → contre-exemple ube (60/100, durable) → Proposer la piste.
+Voir `docs/demo/script-de-demo.md`. En bref : recherche « boisson aux agrumes pour l'Asie » → fiche yuzu (21/100, buzz, données réelles) → l'équipe Data recommande la bergamote → contre-exemple ube (60/100, durable) → fiche PDF et « Proposer en co-création ».
 
 ## Mise en ligne
 

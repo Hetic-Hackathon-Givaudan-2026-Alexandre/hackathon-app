@@ -7,16 +7,22 @@
 
 const DELAI_MS = 3_000;
 
-/** Nos identifiants → ceux de l'API Data (validé avec l'équipe Data). */
+/**
+ * Nos identifiants → ceux de l'API Data (validé avec l'équipe Data). Seuls
+ * les identifiants qui diffèrent sont listés : les autres tendances (base
+ * 007) portent directement l'identifiant de l'API Data.
+ */
 export const CORRESPONDANCE: Record<string, string> = {
-  yuzu: 'yuzu',
   'serum-peptides': 'peptide_serum',
-  matcha: 'matcha',
   'pistache-gourmande': 'pistache',
-  kombucha: 'kombucha',
   'dubai-chocolate': 'chocolat_de_dubai',
-  ube: 'ube',
 };
+const VERS_SITE = new Map(
+  Object.entries(CORRESPONDANCE).map(([site, data]) => [data, site]),
+);
+
+/** Identifiant de la tendance dans l'API Data. */
+export const idData = (id: string) => CORRESPONDANCE[id] ?? id;
 
 export interface DonneesData {
   score: number;
@@ -26,6 +32,7 @@ export interface DonneesData {
   confiance: 'basse' | 'moyenne' | 'élevée';
   sources: string[];
   maj_data: string;
+  croissance12m: number | null;
   explication: string | null;
 }
 
@@ -69,6 +76,9 @@ function valider(t: unknown): DonneesData | null {
     confiance: d.confidence as DonneesData['confiance'],
     sources: d.sources.filter((s): s is string => typeof s === 'string'),
     maj_data: d.collected_at.slice(0, 10),
+    croissance12m: Number.isInteger(d.growth_12m)
+      ? (d.growth_12m as number)
+      : null,
     explication: typeof d.ia_explication === 'string' ? d.ia_explication : null,
   };
 }
@@ -80,13 +90,12 @@ export async function lireTendancesData(): Promise<Map<
 > | null> {
   const liste = await appeler('/trends?limit=200');
   if (!Array.isArray(liste)) return null;
-  const parIdData = new Map(
-    liste.map((t) => [(t as { trend_id?: unknown }).trend_id, t]),
-  );
   const resultat = new Map<string, DonneesData>();
-  for (const [id, idData] of Object.entries(CORRESPONDANCE)) {
-    const donnees = valider(parIdData.get(idData));
-    if (donnees) resultat.set(id, donnees);
+  for (const t of liste) {
+    const id = (t as { trend_id?: unknown }).trend_id;
+    const donnees = valider(t);
+    if (typeof id === 'string' && donnees)
+      resultat.set(VERS_SITE.get(id) ?? id, donnees);
   }
   return resultat;
 }
@@ -95,11 +104,10 @@ export async function lireTendancesData(): Promise<Map<
 export async function lireTendanceData(
   id: string,
 ): Promise<{ donnees: DonneesData; courbe: number[] | null } | null> {
-  const idData = CORRESPONDANCE[id];
-  if (!idData) return null;
+  const ref = encodeURIComponent(idData(id));
   const [fiche, serie] = await Promise.all([
-    appeler(`/trends/${idData}`),
-    appeler(`/trends/${idData}/timeseries?source=google_trends`),
+    appeler(`/trends/${ref}`),
+    appeler(`/trends/${ref}/timeseries?source=google_trends`),
   ]);
   const donnees = valider(fiche);
   if (!donnees) return null;
@@ -168,12 +176,9 @@ function validerArome(a: unknown): AromeData | null {
 
 /** Arôme recommandé et alternatives, calculés par l'équipe Data. */
 export async function lireAromesData(id: string): Promise<AromesData | null> {
-  const idData = CORRESPONDANCE[id];
-  if (!idData) return null;
-  const d = (await appeler(`/trends/${idData}/aromes`)) as Record<
-    string,
-    unknown
-  > | null;
+  const d = (await appeler(
+    `/trends/${encodeURIComponent(idData(id))}/aromes`,
+  )) as Record<string, unknown> | null;
   if (!d || !Array.isArray(d.alternatives)) return null;
   const principal = d.arome_principal ? validerArome(d.arome_principal) : null;
   if (d.arome_principal && !principal) return null;

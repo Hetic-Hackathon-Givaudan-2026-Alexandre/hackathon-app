@@ -76,9 +76,9 @@ export default async function RootLayout({
             </nav>
           </div>
           <p className="mt-6 text-[12.5px] text-texte/45">
-            Prototype G16 (HETIC × Givaudan AI Challenge 2026) · 7 tendances
-            réelles (équipe Data), les autres simulées · globe : NASA (domaine
-            public)
+            Prototype G16 (HETIC × Givaudan AI Challenge 2026) · 35 tendances
+            réelles, lues en direct sur l&apos;API de l&apos;équipe Data · globe
+            : NASA (domaine public)
           </p>
         </footer>
       </body>

@@ -2,28 +2,22 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Compteur from '@/app/components/Compteur';
 import CourbeLumineuse from '@/app/components/CourbeLumineuse';
 import Globe, {
   type ArcGlobe,
   type MarqueurGlobe,
   type PointLumineux,
 } from '@/app/components/Globe';
+import { CarteDecision } from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
 import {
   IconeChevronG,
-  IconeCouches,
   IconeFleche,
   IconeGlobe,
-  IconeHausse,
   IconeLoupe,
-  IconePersonnes,
   IconeSignet,
 } from '@/app/components/icones';
-import { BadgeEtat, Variation } from '@/app/components/ui';
 import {
-  audience,
-  compact,
   CYCLE,
   emergences,
   etapeAuMois,
@@ -31,7 +25,7 @@ import {
   moisLong,
   zonesGlobe,
 } from '@/lib/indicateurs';
-import { etat, type Trend, variation, variation12Mois } from '@/lib/modele';
+import { type Trend, variation12Mois } from '@/lib/modele';
 import { PAYS } from '@/lib/pays';
 import { photo } from '@/lib/photos';
 import { useSuivies } from '@/lib/suivi';
@@ -103,7 +97,14 @@ const moisCourt = (i: number) => `${libelleMois(i)}. ${annee(i)}`;
  * globe » libère le globe ; un clic sur un point ouvre le voyage dans le
  * temps : on voit la tendance émerger puis gagner les pays, mois par mois.
  */
-export default function HeroGlobe({ trends }: { trends: Trend[] }) {
+export default function HeroGlobe({
+  trends,
+  avis = {},
+}: {
+  trends: Trend[];
+  /** Dernier avis de l'équipe Data par tendance (décision du panneau) */
+  avis?: Record<string, { recommandation: string }>;
+}) {
   const [exploration, setExploration] = useState(false);
   const { ids: suivies } = useSuivies();
   const [pays, setPays] = useState<string | null>(null);
@@ -157,11 +158,11 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
     return () => cancelAnimationFrame(image);
   }, [lecture, dernier, vitesse]);
 
+  // La tendance s'ouvre sur aujourd'hui ; « Lecture » rejoue son histoire
   function choisirTendance(t: Trend) {
-    const e = emergences(t);
     setTrendId(t.id);
-    setMois(Math.max(0, (e[0]?.mois ?? 0) - 2));
-    setLecture(true);
+    setMois(t.courbe.length - 1);
+    setLecture(false);
   }
 
   // Un clic sur une photo du globe : voyage dans le temps de cette tendance
@@ -215,7 +216,7 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
   }
 
   // Points : un par pays (vue d'ensemble) ou ceux de la tendance (voyage)
-  const { marqueurs, chiffres } = useMemo(() => {
+  const { marqueurs } = useMemo(() => {
     // Toutes les tendances sur le globe : leur photo, posée sur le pays
     // d'origine ; plusieurs tendances d'un même pays s'écartent en spirale
     const places = disposer(
@@ -239,29 +240,7 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
       },
     );
 
-    // Totaux simulés sur toutes les tendances (maintenant et il y a 12 mois)
-    let mentions = 0;
-    let mentionsAvant = 0;
-    let vues = 0;
-    let interactions = 0;
-    for (const t of trends) {
-      const a = audience(t);
-      const avant = audience(t, t.courbe.length - 13);
-      mentions += a.mentions;
-      mentionsAvant += avant.mentions;
-      vues += a.vues;
-      interactions += a.interactions;
-    }
-    return {
-      marqueurs,
-      chiffres: {
-        evolution: Math.round(
-          ((mentions - mentionsAvant) / mentionsAvant) * 100,
-        ),
-        vues,
-        interactions,
-      },
-    };
+    return { marqueurs };
   }, [parPays, trends]);
 
   // Villes lumineuses : rouges dans les pays les plus actifs, blanches ailleurs
@@ -402,14 +381,33 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
             'radial-gradient(ellipse 55% 70% at 50% 115%, rgb(63 140 255 / 0.5), rgb(30 80 170 / 0.15) 50%, transparent 78%)',
         }}
       />
-      <span
-        aria-hidden="true"
-        className={`mot-geant pointer-events-none absolute -right-[1vw] -bottom-[2vw] text-[13vw] transition-opacity duration-700 ${exploration || trend ? 'opacity-0' : 'opacity-55'}`}
-      >
-        Tendances
-      </span>
-      {/* Fondu vers le bas de page */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-transparent to-espace" />
+      {/* Fondu vers le feed, et la flèche pour y descendre */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-b from-transparent via-espace/60 to-espace" />
+      {!exploration && !trend && (
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .getElementById('feed')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+          aria-label="Descendre vers le feed"
+          className="ti-defiler pointer-events-auto absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center text-texte/80 hover:text-texte"
+        >
+          <span className="grid h-10 w-10 place-items-center rounded-full ring-1 ring-white/25">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14m-6-6 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+      )}
 
       {/* Fondu sombre derrière le texte, pour la lisibilité */}
       <div
@@ -429,10 +427,6 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
           <h1 className="text-[36px] leading-[1.05] font-medium tracking-[-0.035em] text-balance sm:text-[56px]">
             Les tendances, <span className="accent">en un regard</span>
           </h1>
-          <p className="mt-7 max-w-[480px] [@media(min-height:880px)]:mt-9 text-[19px] leading-[1.7] text-texte/80">
-            Insights consommateurs : ce qui monte, où, et quelle création
-            proposer.
-          </p>
           {/* 3 portes d'entrée, selon ce que vient faire l'utilisateur */}
           <p className="mt-9 text-[14px] font-medium text-brume [@media(min-height:880px)]:mt-12">
             Je viens pour…
@@ -445,10 +439,10 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
             >
               <IconeLoupe className="h-5 w-5" />
               <p className="mt-3 text-[14px] leading-tight font-medium sm:text-[16px]">
-                Répondre à un brief client
+                Mes briefs
               </p>
               <p className="mt-1 hidden text-[13.5px] leading-snug sm:block text-white/75">
-                L’insight en 5 secondes
+                Répondre à un client
               </p>
             </Link>
             <Link
@@ -476,30 +470,13 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
                 <IconeFleche className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </p>
               <p className="mt-1 hidden text-[13.5px] leading-snug sm:block text-texte/85">
-                Où ça naît, où ça va
+                Toutes les tendances
               </p>
             </button>
           </div>
 
-          <dl className="mt-10 flex divide-x divide-white/15 [@media(min-height:880px)]:mt-16">
-            <Chiffre
-              icone={<IconeHausse className="h-6 w-6" />}
-              valeur={`${chiffres.evolution >= 0 ? '+' : ''}${chiffres.evolution} %`}
-              libelle="Mentions (12 mois)"
-            />
-            <Chiffre
-              icone={<IconePersonnes className="h-6 w-6" />}
-              valeur={compact(chiffres.vues)}
-              libelle="Vues"
-            />
-            <Chiffre
-              icone={<IconeCouches className="h-6 w-6" />}
-              valeur={compact(chiffres.interactions)}
-              libelle="Interactions"
-            />
-          </dl>
           <p className="mt-8 text-sm leading-relaxed text-brume [@media(min-height:880px)]:mt-10">
-            {trends.length} tendances · {parPays.size} pays · audience simulée
+            {trends.length} tendances · {parPays.size} pays
           </p>
         </div>
       </div>
@@ -559,7 +536,7 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
             setLecture((l) => !l);
           }}
           emergencesPays={voyage.emergences}
-          choisir={(t) => ouvrirTendance(t.id)}
+          recommandation={avis[trend.id]?.recommandation}
           fermer={fermerVoyage}
         />
       )}
@@ -567,6 +544,7 @@ export default function HeroGlobe({ trends }: { trends: Trend[] }) {
   );
 }
 
+/** Panneau du voyage : la décision d'abord, puis comment elle a grandi. */
 function PanneauVoyage({
   trend,
   pays,
@@ -580,7 +558,7 @@ function PanneauVoyage({
   lecture,
   basculerLecture,
   emergencesPays,
-  choisir,
+  recommandation,
   fermer,
 }: {
   trend: Trend;
@@ -595,254 +573,211 @@ function PanneauVoyage({
   lecture: boolean;
   basculerLecture: () => void;
   emergencesPays: { pays: string; mois: number }[];
-  choisir: (t: Trend) => void;
+  recommandation?: string;
   fermer: () => void;
 }) {
   const dernier = trend.courbe.length - 1;
-  const etape = etapeAuMois(trend, mois);
+  const phase = etapeAuMois(trend, mois);
+  const phaseActuelle = etapeAuMois(trend, dernier);
   const points = useMemo(
     () =>
-      trend.courbe.map((valeur, i) => ({
-        libelle: String(annee(i)),
-        valeur,
-      })),
+      trend.courbe.map((valeur, i) => ({ libelle: String(annee(i)), valeur })),
     [trend],
   );
-  // La vignette de la tendance affichée reste visible dans le ruban
-  const ruban = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ruban.current?.querySelector<HTMLElement>('[aria-current]');
-    el?.scrollIntoView({
-      block: 'nearest',
-      inline: 'center',
-      behavior: 'smooth',
-    });
-  }, [trend.id]);
+  const v12 = variation12Mois(trend);
+  const arrives = emergencesPays.filter((e) => e.mois <= mois).length;
+  const aujourdhui = mois >= dernier && !lecture;
+
   return (
     <aside
-      aria-label={`Voyage dans le temps : ${trend.nom}`}
-      className="verre defile absolute top-24 bottom-6 left-4 z-20 flex w-[min(460px,calc(100%-2rem))] flex-col gap-4 overflow-y-auto p-5 glisse-gauche lg:left-12 pile"
+      aria-label={trend.nom}
+      className="verre defile absolute top-24 bottom-6 left-4 z-20 flex w-[min(440px,calc(100%-2rem))] flex-col gap-4 overflow-y-auto p-5 glisse-gauche lg:left-12 pile"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => voisine(-1)}
+          aria-label="Tendance précédente"
+          className="grid h-9 w-9 place-items-center rounded-full ring-1 ring-white/15 hover:bg-white/10"
+        >
+          <IconeChevronG className="h-4 w-4" />
+        </button>
+        <span className="min-w-14 text-center text-[14px] text-texte/70 tabular-nums">
+          {position + 1}/{ordre.length}
+        </span>
+        <button
+          type="button"
+          onClick={() => voisine(1)}
+          aria-label="Tendance suivante"
+          className="grid h-9 w-9 place-items-center rounded-full ring-1 ring-white/15 hover:bg-white/10"
+        >
+          <IconeChevronG className="h-4 w-4 rotate-180" />
+        </button>
         <button
           type="button"
           onClick={fermer}
-          className="inline-flex items-center gap-2 rounded-full py-2 pr-4 pl-2.5 text-sm ring-1 ring-white/10 hover:bg-white/10"
+          aria-label="Fermer"
+          className="ml-auto grid h-9 w-9 place-items-center rounded-full text-xl text-texte/80 ring-1 ring-white/15 hover:bg-white/10"
         >
-          <IconeChevronG className="h-4 w-4" /> Retour au globe
+          ×
         </button>
-        <p className="surtitre">Voyage dans le temps</p>
       </div>
 
-      {/* Navigation entre toutes les tendances */}
-      <div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => voisine(-1)}
-            aria-label="Tendance précédente"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full ring-1 ring-white/15 transition-colors hover:bg-white/10"
-          >
-            <IconeChevronG className="h-4 w-4" />
-          </button>
-          <p className="min-w-0 flex-1 text-center text-sm text-brume tabular-nums">
-            Tendance {position + 1} / {ordre.length}
-            <span className="hidden sm:inline"> · ← → pour passer</span>
-          </p>
-          <button
-            type="button"
-            onClick={() => voisine(1)}
-            aria-label="Tendance suivante"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full ring-1 ring-white/15 transition-colors hover:bg-white/10"
-          >
-            <IconeChevronG className="h-4 w-4 rotate-180" />
-          </button>
-        </div>
-        <div
-          ref={ruban}
-          className="rail mt-3 flex gap-2 overflow-x-auto pb-1"
-          aria-label="Toutes les tendances"
-        >
-          {ordre.map((t) => {
-            const actif = t.id === trend.id;
-            const src = photo(t.id);
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => choisir(t)}
-                aria-current={actif ? 'true' : undefined}
-                aria-label={t.nom}
-                title={t.nom}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl transition-all duration-300 ${
-                  actif
-                    ? 'ring-2 ring-lueur'
-                    : 'opacity-60 ring-1 ring-white/10 hover:opacity-100'
-                }`}
-              >
-                {src && (
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div key={trend.id} className="flex items-center gap-4 fondu">
-        <Illustration id={trend.id} nom={trend.nom} className="h-16 w-16" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[26px] leading-tight">{trend.nom}</p>
-          <div className="mt-1 flex items-center gap-2">
-            <BadgeEtat etat={etat(trend.score)} />
-            <Variation valeur={variation(trend)} />
-            <span className="truncate text-[13px] text-brume">
-              {PAYS[pays]?.nom}
-            </span>
+      <div key={trend.id} className="fondu">
+        <div className="flex items-center gap-4">
+          <Illustration id={trend.id} nom={trend.nom} className="h-16 w-16" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[26px] leading-tight">{trend.nom}</p>
+            <p className="mt-1 text-[13.5px] text-texte/65">
+              Origine : {PAYS[pays]?.nom ?? '—'}
+            </p>
           </div>
         </div>
+        <div className="mt-4">
+          <CarteDecision trend={trend} recommandation={recommandation} grand />
+        </div>
+        <dl className="mt-3 grid grid-cols-3 gap-2">
+          <div className="tuile px-3 py-3">
+            <dt className="text-[12px] text-texte/60">Score</dt>
+            <dd className="mt-1 text-[24px] leading-none tabular-nums">
+              {trend.score}
+              <span className="text-[13px] text-texte/50">/100</span>
+            </dd>
+          </div>
+          <div className="tuile px-3 py-3">
+            <dt className="text-[12px] text-texte/60">12 mois</dt>
+            <dd
+              className={`mt-1 text-[24px] leading-none tabular-nums ${v12 >= 0 ? 'text-lueur' : 'text-alerte'}`}
+            >
+              {v12 >= 0 ? '+' : '−'}
+              {Math.abs(v12)} %
+            </dd>
+          </div>
+          <div className="tuile px-3 py-3">
+            <dt className="text-[12px] text-texte/60">Aujourd’hui</dt>
+            <dd className="mt-1 text-[17px] leading-tight">
+              {CYCLE[phaseActuelle]}
+            </dd>
+          </div>
+        </dl>
+        <Link
+          href={`/tendance/${trend.id}`}
+          className="group mt-3 flex items-center justify-center gap-2 rounded-full bg-white py-2.5 text-[14.5px] font-medium text-espace"
+        >
+          Ouvrir la fiche
+          <IconeFleche className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        </Link>
       </div>
 
-      {/* Lecteur */}
-      <div className="tuile p-4">
-        <div className="flex items-center gap-4">
+      <section className="tuile p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[15px]">Comment elle a grandi</p>
+          <div
+            role="group"
+            aria-label="Vitesse"
+            className="flex rounded-full bg-white/[0.06] p-0.5"
+          >
+            {VITESSES.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={vitesse === v.id}
+                onClick={() => setVitesse(v.id)}
+                className={`rounded-full px-2 py-0.5 text-[12px] tabular-nums ${vitesse === v.id ? 'bg-white/90 text-espace' : 'text-texte/70'}`}
+              >
+                {v.libelle}
+              </button>
+            ))}
+          </div>
+        </div>
+        <ol className="mt-4 grid grid-cols-4 gap-1.5">
+          {CYCLE.map((c, k) => (
+            <li key={c}>
+              <span
+                className={`block h-1.5 rounded-full transition-colors ${k < phase ? 'bg-lueur/50' : k === phase ? 'bg-lueur' : 'bg-white/15'}`}
+              />
+              <span
+                className={`mt-2 block text-[12px] ${k === phase ? 'font-medium text-texte' : 'text-texte/50'}`}
+              >
+                {c}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 flex items-center gap-3">
           <button
             type="button"
             onClick={basculerLecture}
             aria-label={lecture ? 'Pause' : 'Lecture'}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lueur text-espace transition-transform hover:scale-105"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-espace"
           >
             {lecture ? (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-5 w-5"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <rect x="6" y="5" width="4" height="14" rx="1" />
-                <rect x="14" y="5" width="4" height="14" rx="1" />
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
+                <rect x={6} y={5} width={4} height={14} rx={1} />
+                <rect x={14} y={5} width={4} height={14} rx={1} />
               </svg>
             ) : (
               <svg
                 viewBox="0 0 24 24"
-                className="ml-0.5 h-5 w-5"
+                className="ml-0.5 h-4 w-4"
                 fill="currentColor"
-                aria-hidden="true"
               >
                 <path d="M7 4.5v15l13-7.5z" />
               </svg>
             )}
           </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p
-              className="text-[28px] leading-none tabular-nums"
+              className="text-[18px] leading-none tabular-nums"
               aria-live="polite"
             >
-              {moisLong(mois)}
+              {aujourdhui ? 'Aujourd’hui' : moisLong(mois)}
             </p>
-            <p className="mt-1.5 text-sm text-lueur">
-              {CYCLE[etape]} · indice {trend.courbe[mois]}
+            <p className="mt-1 text-[12.5px] text-texte/60">
+              {aujourdhui
+                ? 'Appuyez pour rejouer depuis 2021'
+                : `Indice ${trend.courbe[mois]} · ${arrives} pays touché${arrives > 1 ? 's' : ''}`}
             </p>
           </div>
         </div>
-        <label className="mt-4 block">
-          <span className="sr-only">Mois</span>
-          <input
-            type="range"
-            min={0}
-            max={dernier}
-            value={mois}
-            onChange={(e) => setMois(Number(e.target.value))}
-            className="curseur-temps w-full"
-            style={
-              {
-                '--avance': `${(mois / dernier) * 100}%`,
-              } as React.CSSProperties
-            }
-          />
-        </label>
-        <div className="mt-1 flex justify-between text-[13px] text-brume">
-          <span>{moisCourt(0)}</span>
-          <span>{moisCourt(dernier)}</span>
-        </div>
-        <div
-          className="mt-3 flex items-center gap-2"
-          role="group"
-          aria-label="Vitesse de lecture"
-        >
-          <span className="text-[13px] text-brume">Vitesse</span>
-          {VITESSES.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              onClick={() => setVitesse(v.id)}
-              aria-pressed={vitesse === v.id}
-              className={`rounded-full px-3 py-1 text-[13px] tabular-nums transition-colors ${
-                vitesse === v.id
-                  ? 'bg-white text-espace'
-                  : 'ring-1 ring-white/15 hover:bg-white/10'
-              }`}
-            >
-              {v.libelle}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="tuile px-4 pt-4 pb-2">
-        <p className="text-[15px]">Intérêt de recherche</p>
-        <div className="mt-3">
+        <div className="mt-10">
           <CourbeLumineuse
-            libelle={`Intérêt pour ${trend.nom} de 2021 à 2026`}
+            libelle={`Intérêt pour ${trend.nom}`}
             points={points}
             min={0}
             max={100}
-            hauteur={110}
+            hauteur={84}
             etiquettesX={6}
             selection={mois}
             onSelection={setMois}
             formatBulle={(p) => {
-              const i = points.indexOf(p as (typeof points)[number]);
+              const i = points.indexOf(p);
               return `${moisCourt(i >= 0 ? i : mois)}\nIndice ${p.valeur}`;
             }}
           />
         </div>
-      </div>
+      </section>
 
-      {/* Propagation pays par pays */}
-      <div className="tuile p-4">
-        <p className="text-[15px]">Propagation</p>
-        <ol className="mt-3 space-y-1">
+      <section className="tuile p-4">
+        <p className="text-[15px]">Pays touchés</p>
+        <ol className="mt-2 space-y-0.5">
           {emergencesPays.map((e, i) => {
-            const atteint = e.mois <= mois;
+            const on = e.mois <= mois;
             return (
               <li key={e.pays}>
                 <button
                   type="button"
                   onClick={() => setMois(e.mois)}
-                  className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-white/[0.06]"
+                  className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-[14px] hover:bg-white/[0.06]"
                 >
                   <span
-                    className={`h-2.5 w-2.5 shrink-0 rounded-full transition-all ${
-                      atteint ? 'bg-lueur' : 'bg-white/20'
-                    }`}
+                    className={`h-2 w-2 rounded-full ${on ? 'bg-lueur' : 'bg-white/20'}`}
                   />
-                  <span className={atteint ? 'text-texte' : 'text-texte/85'}>
+                  <span className={on ? 'text-texte' : 'text-texte/50'}>
                     {PAYS[e.pays]?.nom}
-                    {i === 0 && (
-                      <span className="ml-2 text-[13px] text-lueur">
-                        origine
-                      </span>
-                    )}
+                    {i === 0 ? ' · origine' : ''}
                   </span>
-                  <span className="ml-auto text-[13px] text-brume tabular-nums">
+                  <span className="ml-auto text-[12.5px] text-texte/50 tabular-nums">
                     {moisCourt(e.mois)}
                   </span>
                 </button>
@@ -850,40 +785,10 @@ function PanneauVoyage({
             );
           })}
         </ol>
-      </div>
-
-      <Link
-        href={`/tendance/${trend.id}`}
-        className="group inline-flex items-center justify-center gap-3 rounded-full bg-white py-3 text-[15px] font-medium text-espace transition-transform hover:scale-[1.02]"
-      >
-        Ouvrir la fiche
-        <IconeFleche className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-      </Link>
+        <p className="mt-2 px-2 text-[12px] text-texte/45">
+          Diffusion entre pays simulée à partir de la courbe.
+        </p>
+      </section>
     </aside>
-  );
-}
-
-function Chiffre({
-  icone,
-  valeur,
-  libelle,
-}: {
-  icone: React.ReactNode;
-  valeur: string;
-  libelle: string;
-}) {
-  return (
-    <div className="flex flex-col px-4 first:pl-1 sm:px-7">
-      <dt className="sr-only">{libelle}</dt>
-      <span aria-hidden="true" className="text-texte/85">
-        {icone}
-      </span>
-      <dd className="mt-3 text-[24px] leading-none font-light whitespace-nowrap tabular-nums sm:mt-4 sm:text-[28px]">
-        <Compteur texte={valeur} />
-      </dd>
-      <span aria-hidden="true" className="mt-2 text-sm text-texte/85">
-        {libelle}
-      </span>
-    </div>
   );
 }

@@ -113,8 +113,8 @@ export default function Entete({
             </kbd>
           </button>
           <Link
-            href="/suivies"
-            aria-label={`Mes tendances : ${ids.length}`}
+            href="/notifications"
+            aria-label="Notifications"
             className="relative grid h-11 w-11 place-items-center rounded-full bg-[rgb(12_15_20/0.85)] text-texte/85 transition-colors hover:bg-white/10 hover:text-texte"
           >
             <IconeCloche className="h-[22px] w-[22px]" />
@@ -122,13 +122,14 @@ export default function Entete({
               <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-lueur" />
             )}
           </Link>
-          <span
-            title="Camille, cheffe de produit (démo)"
+          <Link
+            href="/compte"
+            title="Mon compte"
             aria-label="Profil : Camille, cheffe de produit (démo)"
             className="grid h-11 w-11 place-items-center rounded-full bg-[rgb(40_44_50/0.9)] text-[15px] font-medium ring-1 ring-white/10"
           >
             CM
-          </span>
+          </Link>
         </div>
       </div>
 

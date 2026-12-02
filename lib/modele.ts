@@ -55,6 +55,11 @@ export function etat(score: number): Etat {
   return score >= 35 ? 'durable' : score >= 25 ? 'surveiller' : 'buzz';
 }
 
+/** Nom sans sous-titre (« Swicy : sucré + piment » → « Swicy »). */
+export function nomCourt(trend: Pick<Trend, 'nom'>) {
+  return trend.nom.split(' :')[0];
+}
+
 /** Variation depuis la veille ; null pour une nouvelle tendance. */
 export function variation(trend: Trend): number | null {
   return trend.score_veille === null ? null : trend.score - trend.score_veille;

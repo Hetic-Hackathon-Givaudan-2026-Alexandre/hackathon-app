@@ -12,7 +12,8 @@ type TrendEnBase = Omit<Trend, 'source'>;
 
 const COLONNES = `id, nom, metier, categories, description, pays, emoji, notes,
   score, score_veille, evolution, recurrence, diffusion, courbe, arome_ref, simule,
-  confiance, sources, to_char(maj_data, 'YYYY-MM-DD') AS maj_data`;
+  confiance, sources, to_char(maj_data, 'YYYY-MM-DD') AS maj_data,
+  croissance_12m`;
 
 /**
  * Données de l'API Data si elle a répondu, sinon celles de la base (cache).
@@ -35,6 +36,7 @@ function fusionner(
     confiance: d.confiance,
     sources: d.sources,
     maj_data: d.maj_data,
+    croissance_12m: d.croissance12m ?? t.croissance_12m,
     simule: false,
     source: 'api',
   };
@@ -51,6 +53,7 @@ async function mettreEnCache(avant: TrendEnBase, apres: Trend) {
     'confiance',
     'sources',
     'maj_data',
+    'croissance_12m',
   ] as const;
   const change = champs.some(
     (c) => JSON.stringify(avant[c]) !== JSON.stringify(apres[c]),
@@ -60,7 +63,7 @@ async function mettreEnCache(avant: TrendEnBase, apres: Trend) {
     await pool.query(
       `UPDATE trends SET score = $2, score_veille = $3, evolution = $4,
          recurrence = $5, diffusion = $6, courbe = $7, confiance = $8,
-         sources = $9, maj_data = $10, simule = false
+         sources = $9, maj_data = $10, croissance_12m = $11, simule = false
        WHERE id = $1`,
       [
         apres.id,
@@ -73,6 +76,7 @@ async function mettreEnCache(avant: TrendEnBase, apres: Trend) {
         apres.confiance,
         apres.sources,
         apres.maj_data,
+        apres.croissance_12m,
       ],
     );
   } catch {

@@ -8,7 +8,7 @@
  * navigateur (aucun accès à PostgreSQL ici). À remplacer par les vraies
  * données de l'équipe Data.
  */
-import { etat, type Trend, variation } from '@/lib/modele';
+import { etat, type Trend, variation, variation12Mois } from '@/lib/modele';
 import { PAYS } from '@/lib/pays';
 
 export const CYCLE = ['Émergence', 'Croissance', 'Maturité', 'Déclin'] as const;
@@ -173,9 +173,7 @@ export function zonesGlobe(trend: Trend, mois?: number) {
 
 /** Sens de la tendance : en hausse, en baisse ou stable. */
 export function direction(trend: Trend): 'hausse' | 'baisse' | 'stable' {
-  const c = trend.courbe;
-  const n = c.length;
-  const var12 = ((c[n - 1] - c[n - 13]) / Math.max(c[n - 13], 1)) * 100;
+  const var12 = variation12Mois(trend);
   const v = variation(trend) ?? 0;
   if (var12 <= -8 || v <= -3) return 'baisse';
   if (var12 >= 8 && v >= 0) return 'hausse';

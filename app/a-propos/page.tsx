@@ -8,16 +8,16 @@ const LIGNES: {
   detail: string;
 }[] = [
   {
-    quoi: 'Scores, sous-scores et courbes de 7 tendances',
+    quoi: 'Scores, sous-scores et courbes des 35 tendances',
     statut: 'Réel',
     detail:
-      'Yuzu, matcha, ube, sérum aux peptides, pistache, kombucha, chocolat de Dubaï. Calculés par l’équipe Data à partir de Google Trends (France), Wikipedia et Google News, lus en direct sur leur API.',
+      'Toutes les tendances du site viennent de l’API de l’équipe Data (yuzu, matcha, ube, PDRN, ambroxan, chili crisp…). Calculées à partir de Google Trends (France), Wikipedia et Google News, lues en direct ; la base garde la dernière réponse si l’API ne répond pas.',
   },
   {
-    quoi: '31 autres tendances',
+    quoi: 'Photos des tendances',
     statut: 'Simulé',
     detail:
-      'Musc propre, swicy, maracuja, goyave rose, cerise noire… : chiffres inventés pour montrer le parcours. Marquées « Simulé » sur leur fiche. Photos fournies par l’équipe design.',
+      'Visuels de l’équipe design ; pour les tendances ajoutées depuis l’API Data, photos proches recadrées et reteintées, ou vignette.',
   },
   {
     quoi: 'Catalogue d’arômes Givaudan',
@@ -29,10 +29,10 @@ const LIGNES: {
     quoi: 'Explications et recommandations',
     statut: 'IA',
     detail:
-      'Rédigées par l’IA de l’équipe Data (qwen2.5:7b, sur leur poste) à partir des chiffres, puis gardées. Le site ne rappelle pas l’IA : il n’y a pas de carte graphique gratuite en ligne. L’IA ne calcule jamais le score.',
+      'Rédigées par l’IA de l’équipe Data (qwen2.5:7b, sur leur poste) à partir des chiffres, puis servies par leur API. Le site ne rappelle pas l’IA : il n’y a pas de carte graphique gratuite en ligne. L’IA ne calcule jamais le score.',
   },
   {
-    quoi: 'Pays sur le globe, notes aromatiques, pistes produit',
+    quoi: 'Pays sur le globe, notes aromatiques, descriptions, pistes produit',
     statut: 'Simulé',
     detail:
       'Les données Data portent sur la France ; les pays et les idées produit illustrent le parcours.',

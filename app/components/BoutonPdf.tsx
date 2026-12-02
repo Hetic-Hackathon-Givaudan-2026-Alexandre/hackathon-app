@@ -9,7 +9,7 @@ import { notifier } from '@/lib/notification';
 import { photo } from '@/lib/photos';
 
 /**
- * « Générer et envoyer la fiche » : fabrique la fiche PDF dans le navigateur
+ * « Fiche PDF » (bouton secondaire) : fabrique la fiche PDF dans le navigateur
  * (lib/fiche-pdf.ts, sans dépendance), l'affiche, puis permet de la
  * télécharger ou de l'envoyer (envoi simulé).
  */
@@ -61,9 +61,11 @@ export default function BoutonPdf({
         type="button"
         onClick={generer}
         disabled={encours}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-[15px] font-medium text-espace shadow-[0_10px_30px_-10px_rgb(255_255_255/0.6)] transition-transform hover:scale-[1.02] disabled:opacity-70"
+        className="inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14px] text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 disabled:opacity-70"
       >
-        {encours ? 'Génération…' : 'Générer et envoyer la fiche (PDF)'}
+        {encours
+          ? 'Génération…'
+          : 'Fiche PDF : télécharger ou envoyer par e-mail'}
         <IconeFleche className="h-4 w-4" />
       </button>
 

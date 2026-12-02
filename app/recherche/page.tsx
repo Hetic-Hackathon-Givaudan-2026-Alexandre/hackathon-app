@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import BarreRecherche from '@/app/components/BarreRecherche';
+import { BandeauBrief, ListeBriefs } from '@/app/components/Briefs';
 import CarteTendance from '@/app/components/CarteTendance';
+import { BoutonProposer } from '@/app/components/Lancer';
+import { avisParTendance } from '@/lib/analyses';
 import { rechercher } from '@/lib/recherche';
 import { getTrends } from '@/lib/trends';
 
@@ -23,31 +26,45 @@ export default async function Recherche({
   const { resultats, source } = q
     ? await rechercher(q, await getTrends())
     : { resultats: [], source: 'mots-cles' as const };
+  // De la plus solide à la moins solide ; la première porte l'action principale
+  const tries = [...resultats].sort((a, b) => b.trend.score - a.trend.score);
+  const avis = await avisParTendance(tries.map((r) => r.trend));
 
   return (
-    <main className="mx-auto max-w-7xl px-4 pt-28 pb-10 sm:pt-32 sm:px-6">
-      <h1 className="text-[34px] leading-none font-medium tracking-[-0.035em] sm:text-[48px]">
-        Brief <span className="accent">client</span>
+    <main className="ti-briefs mx-auto max-w-7xl px-4 pt-28 pb-16 sm:pt-36 sm:px-6">
+      <h1 className="text-center text-[34px] leading-none font-medium tracking-[-0.035em] sm:text-[52px]">
+        Que demande votre client ?
       </h1>
-      <p className="mt-4 text-[16px] text-brume">
-        Un brief, un ingrédient, un marché.
+      <p className="mt-4 text-center text-[16px] text-brume">
+        Un produit, un ingrédient, un marché.
       </p>
-      <div className="mt-6 max-w-2xl">
+      <div className="mx-auto mt-8 max-w-3xl">
         <BarreRecherche valeur={q} grande />
       </div>
+      <BandeauBrief q={q} />
 
       {q && (
         <section aria-live="polite" className="mt-10">
           {resultats.length ? (
             <>
               <p className="mb-5 text-brume">
-                {resultats.length} résultat{resultats.length > 1 ? 's' : ''}
+                {tries.length} tendance{tries.length > 1 ? 's' : ''}, de la plus
+                solide à la moins solide
                 {source === 'ia' && <span className="text-sm"> · ✦ IA</span>}
               </p>
               <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {resultats.map(({ trend, raison }) => (
-                  <li key={trend.id} className="flex [&>a]:flex-1">
+                {tries.map(({ trend, raison }, i) => (
+                  <li
+                    key={trend.id}
+                    className="flex flex-col gap-2 [&>a]:flex-1"
+                  >
                     <CarteTendance trend={trend} raison={raison} />
+                    <BoutonProposer
+                      trend={trend}
+                      q={q}
+                      principal={i === 0}
+                      recommandation={avis[trend.id]?.recommandation}
+                    />
                   </li>
                 ))}
               </ol>
@@ -58,9 +75,8 @@ export default async function Recherche({
                 Aucune tendance suivie ne correspond à « {q} ».
               </p>
               <p className="mt-2 text-sm text-brume">
-                Le prototype ne cherche que dans les tendances déjà collectées.
-                En production, une demande nouvelle lancerait une collecte par
-                l&apos;équipe Data. Essayez par exemple :
+                Aucune tendance de la veille ne correspond. Essayez par exemple
+                :
               </p>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {EXEMPLES.map((e) => (
@@ -78,6 +94,7 @@ export default async function Recherche({
           )}
         </section>
       )}
+      <ListeBriefs />
     </main>
   );
 }

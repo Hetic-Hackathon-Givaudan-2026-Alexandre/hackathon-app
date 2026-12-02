@@ -37,6 +37,12 @@ const LIGNES: {
     detail:
       'Les données Data portent sur la France ; les pays et les idées produit illustrent le parcours.',
   },
+  {
+    quoi: 'Briefs clients, envois aux équipes, notifications, compte',
+    statut: 'Simulé',
+    detail:
+      'Briefs inventés (Salesforce non branché) ; « Lancer avec les équipes » n’envoie rien : l’envoi reste dans votre navigateur.',
+  },
 ];
 
 const COULEUR = {

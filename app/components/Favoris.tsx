@@ -3,12 +3,10 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import CourbeLumineuse from '@/app/components/CourbeLumineuse';
+import { Etoile, Fleche, PastilleDecision } from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
-import MonAvis from '@/app/components/MonAvis';
-import { CONSEILS, type Conseil, useAvis } from '@/lib/avis';
-import { photo } from '@/lib/photos';
-import { IconeFleche } from '@/app/components/icones';
-import { BadgeEtat } from '@/app/components/ui';
+import { StatutLancement } from '@/app/components/Lancer';
+import { type Conseil, useAvis } from '@/lib/avis';
 import {
   CYCLE,
   direction,
@@ -16,29 +14,59 @@ import {
   etapeCycle,
   libelleMois,
 } from '@/lib/indicateurs';
-import {
-  etat,
-  METIERS,
-  type Trend,
-  variation,
-  variation12Mois,
-} from '@/lib/modele';
+import { type Lancements, useLancements } from '@/lib/lancements';
+import { decision, ORDRE_OPPORTUNITE } from '@/lib/lecture';
+import { METIERS, type Trend, variation12Mois } from '@/lib/modele';
 import { nomPays } from '@/lib/pays';
+import { photo } from '@/lib/photos';
 import { useSuivies } from '@/lib/suivi';
 
-type Filtre = 'tous' | 'hausse' | 'baisse';
+type Filtre = 'tous' | 'lancer' | 'lancees' | 'hausse' | 'baisse';
 type Periode = '12M' | '24M' | '5A';
+type Avis = Record<string, { recommandation: string }>;
 
 const ROUGE = '#ec8a7d';
 const BLEU = '#7fb6ff';
 const annee = (i: number) => new Date(2021, 11 + i, 1).getFullYear();
 
+const FILTRES: [Filtre, string][] = [
+  ['tous', 'suivies'],
+  ['lancer', 'à lancer'],
+  ['lancees', 'lancées'],
+  ['hausse', 'en hausse'],
+  ['baisse', 'en baisse'],
+];
+
+function garder(
+  t: Trend,
+  f: Filtre,
+  avis: Avis,
+  lancements: Lancements,
+): boolean {
+  if (f === 'tous') return true;
+  if (f === 'lancer')
+    return (
+      decision(t, avis[t.id]?.recommandation).opportunite === 'favorable' &&
+      !lancements[t.id]
+    );
+  if (f === 'lancees') return !!lancements[t.id];
+  return direction(t) === f;
+}
+
 /**
- * Onglet Favoris : chaque tendance favorite avec son évolution (courbe,
- * variation du score, sens et durée de la hausse ou de la baisse).
+ * Mes tendances : un titre, des chiffres qui servent de filtres, puis une
+ * carte par tendance suivie (décision, chiffres clés, courbe, lancement).
  */
-export default function Favoris({ trends }: { trends: Trend[] }) {
+export default function Favoris({
+  trends,
+  avis = {},
+}: {
+  trends: Trend[];
+  /** Dernier avis de l'équipe Data par tendance */
+  avis?: Avis;
+}) {
   const { ids, basculer } = useSuivies();
+  const lancements = useLancements();
   const [filtre, setFiltre] = useState<Filtre>('tous');
   const [periode, setPeriode] = useState<Periode>('24M');
 
@@ -49,12 +77,12 @@ export default function Favoris({ trends }: { trends: Trend[] }) {
         .filter((t): t is Trend => Boolean(t)),
     [ids, trends],
   );
-  const hausse = favoris.filter((t) => direction(t) === 'hausse').length;
-  const baisse = favoris.filter((t) => direction(t) === 'baisse').length;
-  const visibles = favoris.filter(
-    (t) => filtre === 'tous' || direction(t) === filtre,
-  );
-  // Suggestions : les tendances qui montent le plus et ne sont pas en favoris
+  const ordre = (t: Trend) =>
+    ORDRE_OPPORTUNITE[decision(t, avis[t.id]?.recommandation).opportunite];
+  const visibles = favoris
+    .filter((t) => garder(t, filtre, avis, lancements))
+    .sort((a, b) => ordre(a) - ordre(b) || b.score - a.score);
+  // Suggestions : les tendances qui montent le plus et ne sont pas suivies
   const suggestions = trends
     .filter((t) => !ids.includes(t.id) && direction(t) === 'hausse')
     .sort((a, b) => variation12Mois(b) - variation12Mois(a))
@@ -62,52 +90,50 @@ export default function Favoris({ trends }: { trends: Trend[] }) {
 
   return (
     <div className="relative">
-      <span
-        aria-hidden="true"
-        className="mot-geant absolute -top-10 -left-[0.5vw] -z-10 text-[22vw] opacity-50 sm:-top-14 sm:text-[12vw]"
-      >
-        Tendances
-      </span>
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-[34px] leading-none font-medium tracking-[-0.035em] sm:text-[48px]">
-            Mes <span className="accent">tendances</span>
+          <h1 className="text-[40px] leading-none font-normal tracking-[-0.03em] sm:text-[52px]">
+            Mes tendances
           </h1>
-          <p className="mt-4 text-[16px] text-texte/85">
-            {favoris.length} suivie{favoris.length > 1 ? 's' : ''} ·{' '}
-            <span className="text-lueur">{hausse} en hausse</span> ·{' '}
-            <span className="text-alerte">{baisse} en baisse</span>
-          </p>
+          <div
+            role="group"
+            aria-label="Filtrer"
+            className="mt-6 flex flex-wrap gap-2"
+          >
+            {FILTRES.map(([f, libelle]) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={filtre === f}
+                onClick={() => setFiltre(f)}
+                className={`flex items-baseline gap-2 rounded-full px-4 py-2 text-[14px] ring-1 transition-colors ${filtre === f ? 'bg-white text-espace ring-white' : 'text-texte/80 ring-white/15 hover:bg-white/10'}`}
+              >
+                <span className="text-[20px] leading-none tabular-nums">
+                  {favoris.filter((t) => garder(t, f, avis, lancements)).length}
+                </span>
+                {libelle}
+              </button>
+            ))}
+          </div>
           <MesAvis ids={favoris.map((t) => t.id)} />
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Pilules
-            libelle="Filtrer"
-            valeurs={[
-              ['tous', 'Toutes'],
-              ['hausse', '↑ Hausse'],
-              ['baisse', '↓ Baisse'],
-            ]}
-            actif={filtre}
-            choisir={setFiltre}
-          />
-          <Pilules
-            libelle="Période"
-            valeurs={[
-              ['12M', '12 mois'],
-              ['24M', '2 ans'],
-              ['5A', '5 ans'],
-            ]}
-            actif={periode}
-            choisir={setPeriode}
-          />
-        </div>
+        <Pilules
+          libelle="Période"
+          valeurs={[
+            ['12M', '12 mois'],
+            ['24M', '2 ans'],
+            ['5A', '5 ans'],
+          ]}
+          actif={periode}
+          choisir={setPeriode}
+        />
       </div>
 
-      {favoris.length === 0 ? (
+      {visibles.length === 0 ? (
         <p className="verre mt-10 p-8 text-brume">
-          Aucune tendance suivie pour l&apos;instant. Ajoutez-en depuis une
-          fiche (menu « ⋯ ») ou parmi les suggestions ci-dessous.
+          {favoris.length === 0
+            ? 'Aucune tendance suivie. Ajoutez-en avec l’étoile, ici ou depuis le feed.'
+            : 'Aucune tendance dans ce filtre.'}
         </p>
       ) : (
         <ul className="mt-10 grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -117,10 +143,10 @@ export default function Favoris({ trends }: { trends: Trend[] }) {
               className="min-w-0 monte"
               style={{ animationDelay: `${i * 80}ms` }}
             >
-              <CarteFavori
+              <CarteSuivie
                 trend={t}
                 periode={periode}
-                retirer={() => basculer(t.id)}
+                recommandation={avis[t.id]?.recommandation}
               />
             </li>
           ))}
@@ -167,153 +193,130 @@ export default function Favoris({ trends }: { trends: Trend[] }) {
   );
 }
 
-function CarteFavori({
+/** Une carte plus éditoriale : photo, décision, chiffres, courbe, action. */
+function CarteSuivie({
   trend,
   periode,
-  retirer,
+  recommandation,
 }: {
   trend: Trend;
   periode: Periode;
-  retirer: () => void;
+  recommandation?: string;
 }) {
-  const { avis } = useAvis();
+  const l = decision(trend, recommandation);
   const sens = direction(trend);
-  const couleur = sens === 'baisse' ? ROUGE : BLEU;
-  const v = variation(trend);
   const v12 = variation12Mois(trend);
   const duree = dureeSens(trend);
   const n = { '12M': 12, '24M': 24, '5A': trend.courbe.length }[periode];
   const debut = trend.courbe.length - n;
   const points = trend.courbe.slice(debut).map((valeur, i) => ({
-    libelle:
-      periode === '5A'
-        ? String(annee(debut + i))
-        : `${libelleMois(debut + i)} ${String(annee(debut + i)).slice(2)}`,
+    libelle: `${libelleMois(debut + i)}. ${annee(debut + i)}`,
     valeur,
   }));
+  const couleur = sens === 'baisse' ? ROUGE : BLEU;
+  const src = photo(trend.id);
+  const chiffres: [string, string, string?, string?][] = [
+    ['Score', `${trend.score}`, '/100'],
+    [
+      '12 mois',
+      `${v12 >= 0 ? '+' : '−'}${Math.abs(v12)} %`,
+      '',
+      v12 >= 0 ? 'text-lueur' : 'text-alerte',
+    ],
+    ['Phase', CYCLE[etapeCycle(trend)]],
+    ['Pays', String(trend.pays.length)],
+  ];
 
   return (
-    <article
-      className={`verre carte-vivante group relative overflow-hidden p-4 sm:p-6 ${sens === 'baisse' ? 'ring-1 ring-alerte/20' : ''}`}
-    >
-      {/* Photo de couverture, fondue dans la carte */}
-      {photo(trend.id) && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none relative -mx-4 -mt-4 -mb-14 h-32 overflow-hidden sm:-mx-6 sm:-mt-6 sm:h-36"
-        >
+    <article className="ti-suivie verre flex h-full flex-col overflow-hidden p-0!">
+      <div className="relative h-48 overflow-hidden">
+        {src ? (
           <img
-            src={photo(trend.id)!}
+            src={src}
             alt=""
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
+            className="absolute inset-0 h-full w-full object-cover"
           />
-          <span className="absolute inset-0 bg-gradient-to-b from-transparent via-[#141a26]/60 to-[#141a26]" />
+        ) : (
+          <Illustration
+            id={trend.id}
+            nom={trend.nom}
+            className="absolute inset-0 h-full w-full rounded-none!"
+          />
+        )}
+        <span className="ti-voile absolute inset-0" />
+        <div className="absolute inset-x-4 top-4 flex items-start justify-between">
+          <PastilleDecision trend={trend} recommandation={recommandation} />
+          <Etoile id={trend.id} className="bg-[#03060d]/60 backdrop-blur" />
         </div>
-      )}
-      <header className="relative flex items-start gap-4">
-        <Illustration
-          id={trend.id}
-          nom={trend.nom}
-          className="h-[72px] w-[72px]"
-        />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-[22px] leading-tight font-normal sm:text-[28px]">
-              {trend.nom}
-            </h2>
-            <BadgeEtat etat={etat(trend.score)} />
-          </div>
-          <p className="mt-1 text-[15px] text-texte/85">
+        <div className="absolute inset-x-5 bottom-4">
+          <h2 className="text-[32px] leading-none font-medium tracking-[-0.02em]">
+            {trend.nom}
+          </h2>
+          <p className="mt-1.5 text-[13.5px] text-texte/75">
             {METIERS[trend.metier]} · {nomPays(trend.pays[0])}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={retirer}
-          aria-label={`Retirer ${trend.nom} de mes tendances`}
-          title="Retirer de mes tendances"
-          className="grid h-10 w-10 place-items-center rounded-full text-xl text-ambre transition-colors hover:bg-white/10"
-        >
-          ★
-        </button>
-      </header>
-
-      <dl className="relative mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="tuile min-w-0 px-3 py-3 sm:px-4">
-          <dt className="text-[13px] text-texte/85">Score</dt>
-          <dd className="mt-1 flex items-baseline gap-2">
-            <span className="text-[24px] leading-none font-light tabular-nums sm:text-[30px]">
-              {trend.score}
-            </span>
-            <span
-              className={`text-sm tabular-nums ${v === null ? 'text-lueur' : v >= 0 ? 'text-lueur' : 'text-alerte'}`}
-            >
-              {v === null ? 'nouvelle' : `${v >= 0 ? '↑' : '↓'}${Math.abs(v)}`}
-            </span>
-          </dd>
-        </div>
-        <div className="tuile min-w-0 px-3 py-3 sm:px-4">
-          <dt className="truncate text-[13px] text-texte/85">12 mois</dt>
-          <dd
-            className={`mt-1 text-[24px] leading-none font-light whitespace-nowrap tabular-nums sm:text-[30px] ${v12 >= 0 ? 'text-lueur' : 'text-alerte'}`}
-          >
-            {v12 >= 0 ? '+' : '−'}
-            {Math.abs(v12)} %
-          </dd>
-        </div>
-        <div className="tuile min-w-0 px-3 py-3 sm:px-4">
-          <dt className="truncate text-[13px] text-texte/85">Cycle</dt>
-          <dd className="mt-1 truncate text-[16px] leading-tight sm:text-[20px]">
-            {CYCLE[etapeCycle(trend)]}
-          </dd>
-        </div>
-      </dl>
-
-      <div className="relative mt-4">
-        <CourbeLumineuse
-          libelle={`Évolution de ${trend.nom}`}
-          points={points}
-          min={0}
-          max={100}
-          hauteur={150}
-          etiquettesX={periode === '12M' ? 6 : 5}
-          couleur={couleur}
-          formatBulle={(p) => `${p.libelle}\nIndice ${p.valeur}`}
-        />
       </div>
-
-      {/* Mon avis : ce que je conseillerais, à moi de trancher */}
-      <div className="relative mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 tuile">
-        <span className="text-[14px] text-brume">
-          {avis[trend.id]
-            ? CONSEILS[avis[trend.id].conseil].libelle
-            : 'Mon avis'}
-        </span>
-        <MonAvis trendId={trend.id} nom={trend.nom} compacte />
-      </div>
-
-      <footer className="relative mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-1 flex-col p-5">
         <p
-          className={`flex items-center gap-2 text-[15px] ${sens === 'baisse' ? 'text-alerte' : sens === 'hausse' ? 'text-lueur' : 'text-brume'}`}
+          className={`${l.ton.cls} ti-ton-txt text-[20px] leading-tight font-medium`}
+        >
+          {l.titre}
+        </p>
+        <p className="mt-1 text-[14px] text-texte/70">{l.raison}</p>
+        <dl className="mt-5 grid grid-cols-2 gap-y-4 sm:grid-cols-4">
+          {chiffres.map(([nom, valeur, unite, cls], i) => (
+            <div key={nom} className={i ? 'ti-sep' : ''}>
+              <dt className="text-[12px] text-texte/55">{nom}</dt>
+              <dd
+                className={`mt-1 text-[22px] leading-none font-light tabular-nums ${cls ?? ''}`}
+              >
+                {valeur}
+                {unite && (
+                  <span className="text-[13px] text-texte/45">{unite}</span>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 -mx-1">
+          <CourbeLumineuse
+            libelle={`Évolution de ${trend.nom}`}
+            points={points}
+            min={0}
+            max={100}
+            hauteur={110}
+            etiquettesX={periode === '12M' ? 6 : 5}
+            couleur={couleur}
+            formatBulle={(p) => `${p.libelle}\nIndice ${p.valeur}`}
+          />
+        </div>
+        <p
+          className={`mt-3 flex items-center gap-2 text-[13.5px] ${sens === 'baisse' ? 'text-alerte' : sens === 'hausse' ? 'text-lueur' : 'text-texte/60'}`}
         >
           <span
-            className="h-2.5 w-2.5 rounded-full"
-            style={{ background: couleur, boxShadow: `0 0 10px ${couleur}` }}
+            className="h-2 w-2 rounded-full"
+            style={{ background: couleur }}
           />
           {sens === 'stable'
             ? 'Stable'
             : `${duree.monte ? 'En hausse' : 'En baisse'} depuis ${duree.mois} mois`}
         </p>
-        <Link
-          href={`/tendance/${trend.id}`}
-          className="group inline-flex items-center gap-2 contour rounded-full px-4 py-2 text-sm transition-colors hover:bg-white/15"
-        >
-          Voir la fiche
-          <IconeFleche className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-      </footer>
+        <div className="mt-5 flex flex-col gap-2 border-t border-white/10 pt-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <StatutLancement trend={trend} recommandation={recommandation} />
+          </div>
+          <Link
+            href={`/tendance/${trend.id}`}
+            className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[14px] ring-1 ring-white/20 hover:bg-white/10"
+          >
+            Voir la fiche
+            <Fleche />
+          </Link>
+        </div>
+      </div>
     </article>
   );
 }
@@ -358,12 +361,7 @@ function Pilules<T extends string>({
 function MesAvis({ ids }: { ids: string[] }) {
   const { avis } = useAvis();
   const donnes = ids.filter((id) => avis[id]);
-  if (!donnes.length)
-    return (
-      <p className="mt-2 text-[14px] text-brume">
-        Donnez votre avis sur chaque tendance : investir, attendre ou pas.
-      </p>
-    );
+  if (!donnes.length) return null;
   const compte = (c: Conseil) =>
     donnes.filter((id) => avis[id].conseil === c).length;
   return (

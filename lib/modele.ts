@@ -35,9 +35,10 @@ export interface Trend {
 }
 
 export const METIERS: Record<Metier, string> = {
-  taste: 'Taste',
-  fragrance: 'Fragrance',
-  beauty: 'Beauty',
+  // Divisions Givaudan
+  taste: 'Taste & Wellbeing',
+  fragrance: 'Fragrance & Beauty',
+  beauty: 'Active Beauty',
 };
 
 export const ETATS: Record<Etat, string> = {

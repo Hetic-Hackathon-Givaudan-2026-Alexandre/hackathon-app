@@ -3,11 +3,12 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Tendances suivies par Camille, stockées dans le navigateur (pas de compte).
- * Au premier passage, le prototype simule deux tendances déjà suivies.
+ * Tendances favorites de Camille, stockées dans le navigateur (pas de compte).
+ * Au premier passage, le prototype simule 4 favoris : deux qui montent
+ * (ube, maracuja) et deux qui baissent (Dubai Chocolate, yuzu en France).
  */
-const CLE = 'tendances-suivies';
-const PAR_DEFAUT = ['yuzu', 'matcha'];
+const CLE = 'tendances-favorites-v3';
+const PAR_DEFAUT = ['ube', 'maracuja', 'dubai-chocolate', 'yuzu'];
 const VIDE: string[] = [];
 let cache: { brut: string | null; ids: string[] } | null = null;
 

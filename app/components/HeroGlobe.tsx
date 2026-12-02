@@ -8,7 +8,7 @@ import Globe, {
   type MarqueurGlobe,
   type PointLumineux,
 } from '@/app/components/Globe';
-import { CarteDecision } from '@/app/components/Decision';
+import { CarteDecision, InfoScore } from '@/app/components/Decision';
 import Illustration from '@/app/components/Illustration';
 import {
   IconeChevronG,
@@ -115,8 +115,11 @@ export default function HeroGlobe({
   // Au doigt, le globe ne capte les gestes qu'en exploration : sinon la page
   // ne pourrait plus défiler sur mobile
   const [tactile, setTactile] = useState(false);
+  // Sur téléphone, le globe n'est qu'un décor : il ne capte aucun geste
+  const [telephone, setTelephone] = useState(false);
   useEffect(() => {
     setTactile(window.matchMedia('(pointer: coarse)').matches);
+    setTelephone(window.matchMedia('(max-width: 639px)').matches);
   }, []);
 
   const parPays = useMemo(() => {
@@ -331,7 +334,7 @@ export default function HeroGlobe({
 
   return (
     <section className="relative h-[100svh] min-h-[680px] overflow-hidden">
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 max-sm:pointer-events-none max-sm:opacity-50">
         <Globe
           marqueurs={voyage ? voyage.marqueurs : marqueurs}
           zones={voyage?.zones ?? []}
@@ -366,7 +369,7 @@ export default function HeroGlobe({
           rotationAuto={!trend}
           zoomMolette={exploration}
           commandes={exploration}
-          interactif={exploration || !tactile}
+          interactif={!telephone && (exploration || !tactile)}
           onMarqueur={(id) => {
             if (!id.startsWith('v-') && id !== trendId) ouvrirTendance(id);
           }}
@@ -431,7 +434,7 @@ export default function HeroGlobe({
           <p className="mt-9 text-[14px] font-medium text-brume [@media(min-height:880px)]:mt-12">
             Je viens pour…
           </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-2.5">
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5">
             <Link
               href="/recherche"
               tabIndex={exploration ? -1 : 0}
@@ -462,7 +465,7 @@ export default function HeroGlobe({
               type="button"
               onClick={() => setExploration(true)}
               tabIndex={exploration ? -1 : 0}
-              className="group carte-vivante projecteur rounded-2xl p-4 text-left transition-colors verre-fonce hover:bg-white/15"
+              className="group carte-vivante projecteur hidden rounded-2xl p-4 text-left transition-colors verre-fonce hover:bg-white/15 sm:block"
             >
               <IconeGlobe className="h-5 w-5 text-[#5accff]" />
               <p className="mt-3 flex items-center gap-1.5 text-[14px] leading-tight sm:text-[16px]">
@@ -638,7 +641,10 @@ function PanneauVoyage({
         </div>
         <dl className="mt-3 grid grid-cols-3 gap-2">
           <div className="tuile px-3 py-3">
-            <dt className="text-[12px] text-texte/60">Score</dt>
+            <dt className="flex items-center gap-1.5 text-[12px] text-texte/60">
+              Score
+              <InfoScore className="[&_[role=tooltip]]:right-auto [&_[role=tooltip]]:left-0" />
+            </dt>
             <dd className="mt-1 text-[24px] leading-none tabular-nums">
               {trend.score}
               <span className="text-[13px] text-texte/50">/100</span>
@@ -785,9 +791,6 @@ function PanneauVoyage({
             );
           })}
         </ol>
-        <p className="mt-2 px-2 text-[12px] text-texte/45">
-          Diffusion entre pays simulée à partir de la courbe.
-        </p>
       </section>
     </aside>
   );

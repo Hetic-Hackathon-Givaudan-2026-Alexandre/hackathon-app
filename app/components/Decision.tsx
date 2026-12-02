@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { IconeFleche } from '@/app/components/icones';
 import { decision } from '@/lib/lecture';
 import type { Trend } from '@/lib/modele';
@@ -145,5 +146,46 @@ export function BlocReponse({
         </dl>
       )}
     </section>
+  );
+}
+
+/** Petit « i » : comment le score de durabilité est calculé. */
+export function InfoScore({ className = '' }: { className?: string }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <span className={`group relative inline-flex align-middle ${className}`}>
+      <button
+        type="button"
+        aria-label="Comment le score est calculé"
+        aria-expanded={ouvert}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOuvert((o) => !o);
+        }}
+        onBlur={() => setOuvert(false)}
+        className="grid h-[18px] w-[18px] place-items-center rounded-full text-[11px] leading-none font-semibold text-texte/70 ring-1 ring-white/30 hover:text-texte hover:ring-white/60"
+      >
+        i
+      </button>
+      <span
+        role="tooltip"
+        className={`pointer-events-none absolute top-6 right-0 z-40 w-72 rounded-xl p-3 text-left text-[13px] leading-snug font-normal text-texte/90 shadow-[0_20px_50px_-12px_rgb(0_0_0/0.9)] ring-1 ring-white/15 transition-opacity bg-[#0b1222] group-hover:opacity-100 ${ouvert ? 'opacity-100' : 'opacity-0'}`}
+      >
+        <span className="block font-medium text-texte">
+          Score de durabilité, sur 100
+        </span>
+        Calculé par l’équipe Data à partir de Google Trends (France), Wikipedia
+        et Google News :
+        <span className="mt-1.5 block">
+          40 % évolution (croissance sur 12 mois et 5 ans), 30 % récurrence
+          (temps passé près du pic), 30 % diffusion (sources et médias qui en
+          parlent).
+        </span>
+        <span className="mt-1.5 block text-texte/70">
+          35 et plus : durable · 25 à 34 : à surveiller · moins de 25 : buzz.
+        </span>
+      </span>
+    </span>
   );
 }

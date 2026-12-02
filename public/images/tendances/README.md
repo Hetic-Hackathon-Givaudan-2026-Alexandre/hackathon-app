@@ -47,14 +47,15 @@ Certaines photos ont été recadrées ou retouchées en teinte pour coller à la
 
 ## Tendances ajoutées depuis l'API Data (2 décembre)
 
-Faute de visuel dédié, photo d'une tendance proche, recadrée et reteintée (`<id>.jpg`).
-Les tendances sans photo (jackfruit, BBQ coréen, saveur fumée, yakitori, surimi,
-conserves de poisson, furikake, oud, vanille, adaptogènes) gardent leur vignette.
-À remplacer par de vrais visuels de l'équipe design quand ils existent.
+Faute de visuel dédié, les tendances dont la matière ressemble à une photo
+existante (agrume, sauce, pâte, liquide, gel) reprennent cette photo,
+recadrée et reteintée. Les autres (jackfruit, BBQ coréen, yakitori, surimi,
+conserves de poisson, furikake, oud, vanille, algues nori, hojicha,
+adaptogènes) gardent leur vignette à initiales, plutôt qu'une photo d'un autre
+aliment. À remplacer par de vrais visuels de l'équipe design.
 
 | Fichier                | Dérivée de             |
 | ---------------------- | ---------------------- |
-| `algues_nori.jpg`      | `matcha.jpg`           |
 | `ambroxan.jpg`         | `serum-peptides.jpg`   |
 | `bakuchiol.jpg`        | `serum-peptides.jpg`   |
 | `calamansi.jpg`        | `yuzu.jpg`             |
@@ -62,7 +63,6 @@ conserves de poisson, furikake, oud, vanille, adaptogènes) gardent leur vignett
 | `chili_crisp.jpg`      | `kombucha.jpg`         |
 | `gochujang.jpg`        | `caramel-gourmand.jpg` |
 | `harissa.jpg`          | `caramel-gourmand.jpg` |
-| `hojicha.jpg`          | `matcha.jpg`           |
 | `hot_honey.jpg`        | `caramel-gourmand.jpg` |
 | `miso.jpg`             | `caramel-gourmand.jpg` |
 | `niacinamide.jpg`      | `gel-nuage.jpg`        |
@@ -70,5 +70,6 @@ conserves de poisson, furikake, oud, vanille, adaptogènes) gardent leur vignett
 | `parfum_solide.jpg`    | `gel-nuage.jpg`        |
 | `pdrn.jpg`             | `serum-peptides.jpg`   |
 | `sauce_de_poisson.jpg` | `kombucha.jpg`         |
+| `saveur_fumee.jpg`     | `caramel-gourmand.jpg` |
 | `sudachi.jpg`          | `yuzu.jpg`             |
 | `tahini.jpg`           | `caramel-gourmand.jpg` |

@@ -1151,7 +1151,6 @@ select option {
 /* Fiche : carte décision, chiffres clés, blocs réponse */
 .ti-hero {
   position: relative;
-  overflow: hidden;
   border-radius: 1.6rem;
   padding: 1.4rem 1.4rem 1.3rem;
   box-shadow:

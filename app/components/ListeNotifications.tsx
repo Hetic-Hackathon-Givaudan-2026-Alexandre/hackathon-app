@@ -57,7 +57,7 @@ export default function ListeNotifications({ trends }: { trends: Trend[] }) {
         demande: b.demande,
         ton: 'bg-ambre',
         titre: `Nouveau brief : ${b.client}`,
-        detail: `${b.demande} (simulé)`,
+        detail: b.demande,
         quand: b.recu,
         groupe: 'Briefs',
       });

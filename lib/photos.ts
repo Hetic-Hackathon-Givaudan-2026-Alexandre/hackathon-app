@@ -12,7 +12,6 @@ export const AVEC_PHOTO = new Set([
   'kombucha',
   'dubai-chocolate',
   'ube',
-  'algues_nori',
   'ambroxan',
   'bakuchiol',
   'calamansi',
@@ -20,7 +19,6 @@ export const AVEC_PHOTO = new Set([
   'chili_crisp',
   'gochujang',
   'harissa',
-  'hojicha',
   'hot_honey',
   'miso',
   'niacinamide',
@@ -28,6 +26,7 @@ export const AVEC_PHOTO = new Set([
   'parfum_solide',
   'pdrn',
   'sauce_de_poisson',
+  'saveur_fumee',
   'sudachi',
   'tahini',
 ]);

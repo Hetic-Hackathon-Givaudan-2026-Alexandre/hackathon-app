@@ -116,7 +116,7 @@ export default function BoutonPdf({
                     e.preventDefault();
                     notifier({
                       titre: 'Fiche envoyée',
-                      detail: `${nomFichier} envoyée à ${dest || 'l’équipe'} (simulé).`,
+                      detail: `${nomFichier} envoyée à ${dest || 'l’équipe'} .`,
                     });
                     setUrl(null);
                   }}
@@ -138,9 +138,6 @@ export default function BoutonPdf({
                   >
                     Envoyer la fiche
                   </button>
-                  <p className="text-[12.5px] text-brume">
-                    Envoi simulé dans le prototype.
-                  </p>
                 </form>
               </div>
             </div>

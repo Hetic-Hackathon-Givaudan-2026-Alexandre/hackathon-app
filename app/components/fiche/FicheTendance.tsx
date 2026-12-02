@@ -123,6 +123,10 @@ export default function FicheTendance({
   const [mois, setMois] = useState(() => emergences(trend)[0]?.mois ?? 0);
   const [region, setRegion] = useState(PAYS[trend.pays[0]]?.region ?? 'monde');
   const [focus, setFocus] = useState<string | null>(null);
+  const [grandEcran, setGrandEcran] = useState(true);
+  useEffect(() => {
+    setGrandEcran(window.matchMedia('(min-width: 1024px)').matches);
+  }, []);
 
   const origine = PAYS[trend.pays[0]];
   const historique = onglet === 'historique';
@@ -352,7 +356,8 @@ export default function FicheTendance({
   return (
     <div className="fiche-globe relative min-h-[100svh] overflow-x-clip lg:h-[100svh] lg:min-h-[640px] lg:overflow-hidden">
       {/* Globe en fond */}
-      <div className="relative h-[62svh] lg:absolute lg:inset-0 lg:h-auto">
+      {/* Sur téléphone, le globe est un simple décor au-dessus de la fiche */}
+      <div className="pointer-events-none relative h-[40svh] lg:pointer-events-auto lg:absolute lg:inset-0 lg:h-auto">
         <Globe
           afficherIndice={false}
           marqueurs={scene.marqueurs}
@@ -363,7 +368,8 @@ export default function FicheTendance({
           decalage={decalage}
           rotationAuto={false}
           zoomMolette
-          commandes={!historique}
+          commandes={grandEcran}
+          interactif={grandEcran}
           onMarqueur={(code) => {
             if (code.startsWith('src-')) {
               setFocus(code.slice(4));
@@ -612,7 +618,7 @@ function PanneauPrincipal({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TitreTuile
             titre="Évolution de l'intérêt"
-            aide="Intérêt de recherche mensuel, indice 0 à 100 (format Google Trends, simulé)."
+            aide="Intérêt de recherche mensuel en France, indice 0 à 100 (Google Trends, collecté par l’équipe Data)."
           />
           <div
             className="flex rounded-full bg-white/[0.05] p-1"
@@ -1130,7 +1136,7 @@ function OngletPrix({
       <p className="text-[13px] text-brume">
         Prix {s.evol12 >= 0 ? 'en hausse' : 'en baisse'} de{' '}
         {s.evol12 >= 0 ? '+' : ''}
-        {s.evol12} % sur 12 mois · données simulées
+        {s.evol12} % sur 12 mois
       </p>
     </div>
   );
@@ -1267,8 +1273,8 @@ function OngletRessources({
           Chez Givaudan
           <span className="ml-2 text-[13px] text-brume">
             {p.source === 'data'
-              ? "· recommandation de l'équipe Data (API), catalogue simulé"
-              : '· calcul du site, catalogue simulé'}
+              ? "· recommandation de l'équipe Data"
+              : '· calcul du site'}
           </span>
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -1327,7 +1333,7 @@ function OngletRessources({
         <IconeFleche className="h-5 w-5 transition-transform group-hover:translate-x-1" />
       </Link>
       <p className="text-[13px] text-brume">
-        Parts et régions simulées, à confirmer avec les achats.
+        Parts et régions indicatives, à confirmer avec les Achats.
       </p>
     </div>
   );

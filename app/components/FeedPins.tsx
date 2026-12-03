@@ -130,6 +130,7 @@ function CarteFeed({
   const accord = a.rubrique === 'innovation' && a.partenaire;
   const marche = a.rubrique === 'marches';
   const hier = a.rubrique === 'hier';
+  const suivre = a.rubrique === 'suivre';
   const baisse = a.chiffre?.startsWith('−');
   const etiquette = accord
     ? 'Accord'
@@ -139,7 +140,9 @@ function CarteFeed({
         ? a.chiffre === 'Nouveau'
           ? 'Nouvelle'
           : 'Depuis hier'
-        : 'En hausse';
+        : suivre
+          ? 'À suivre'
+          : 'En hausse';
   const titre = accord
     ? a.chapo.split(' : ')[0]
     : hier || marche

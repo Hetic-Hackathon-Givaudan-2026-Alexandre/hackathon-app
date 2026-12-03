@@ -37,8 +37,12 @@ export default function FeedPins({
     () => construireActu(trends, analyses),
     [trends, analyses],
   );
-  const visibles = articles.filter(
-    (a) => filtre === 'tout' || a.rubrique === filtre,
+  // « Tout » : une carte par tendance (en hausse ou à suivre) ; les autres
+  // cartes (depuis hier, accords, marchés) restent dans leur filtre
+  const visibles = articles.filter((a) =>
+    filtre === 'tout'
+      ? a.rubrique === 'envol' || a.rubrique === 'suivre'
+      : a.rubrique === filtre,
   );
 
   return (

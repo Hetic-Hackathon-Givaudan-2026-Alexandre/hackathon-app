@@ -15,13 +15,14 @@ import { nomPays } from '@/lib/pays';
  * propositions d'association, en articles courts écrits à partir des
  * données (audience, marchés, combinaisons, avis Data). Déterministes.
  */
-export type Rubrique = 'hier' | 'envol' | 'innovation' | 'marches';
+export type Rubrique = 'hier' | 'envol' | 'innovation' | 'marches' | 'suivre';
 
 export const RUBRIQUES: Record<Rubrique, string> = {
   hier: 'Depuis hier',
   envol: 'Ça monte',
   innovation: 'À associer',
   marches: 'Prochains marchés',
+  suivre: 'À suivre',
 };
 
 /** Une tendance « monte » : courbe en hausse et au moins +15 % sur un an. */
@@ -112,7 +113,24 @@ export function construireActu(
         ],
       });
     }
-    if (!monte(t)) continue;
+    if (!monte(t)) {
+      // Les autres tendances de l'API restent dans le feed : « Tout » les montre toutes
+      const signe = v12 >= 0 ? '+' : '−';
+      ajouter('suivre', {
+        titre: `${t.nom} : ${signe}${Math.abs(v12)}\u00a0% d’intérêt en un an`,
+        chapo: t.description,
+        chiffre: `${signe}${Math.abs(v12)} %`,
+        paragraphes: [
+          `Score de durabilité : ${t.score}/100, une tendance ${e}. Récurrence ${t.recurrence}/100, diffusion ${t.diffusion}/100.`,
+          ...(analyses[t.id]
+            ? [
+                `L’équipe Data : ${phrases(analyses[t.id].explication)[0] ?? ''}`,
+              ]
+            : []),
+        ],
+      });
+      continue;
+    }
     const combo = combinaisons(t, trends, 1)[0];
     const an = analyses[t.id];
     ajouter('envol', {

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CREDITS_PHOTOS } from '@/lib/photos';
 
 export const metadata = { title: 'À propos — Trend Intelligence' };
 
@@ -17,7 +18,7 @@ const LIGNES: {
     quoi: 'Photos des tendances',
     statut: 'Simulé',
     detail:
-      'Visuels de l’équipe design ; pour les tendances ajoutées depuis l’API Data, photos proches recadrées et reteintées, ou vignette.',
+      'Visuels de l’équipe design ; pour les tendances ajoutées depuis l’API Data, photos proches recadrées et reteintées, ou photos libres de Wikimedia Commons (crédits en bas de page).',
   },
   {
     quoi: 'Catalogue d’arômes Givaudan',
@@ -127,6 +128,25 @@ export default function APropos() {
             « Envoyer » sur une note de piste est simulé : aucun message ne
             part.
           </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="credits" className="mt-10">
+        <h2 id="credits" className="text-2xl font-normal">
+          Crédits photos
+        </h2>
+        <p className="mt-3 text-texte/80">
+          Photos libres de Wikimedia Commons, recadrées :
+        </p>
+        <ul className="mt-3 space-y-1 text-sm text-texte/80">
+          {CREDITS_PHOTOS.map((c) => (
+            <li key={c.id}>
+              <a href={c.source} className="underline hover:text-texte">
+                {c.id.replaceAll('_', ' ')}
+              </a>{' '}
+              : {c.auteur}, {c.licence}
+            </li>
+          ))}
         </ul>
       </section>
     </main>
